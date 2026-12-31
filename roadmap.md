@@ -13,7 +13,7 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 
 ## Tahap 1 — Kontrak arsitektur
 
-- [ ] Menetapkan batas modul dan tanggung jawab subsistem.
+- [x] Menetapkan batas modul dan tanggung jawab subsistem (kontrak arsitektur didokumentasikan; implementasi modul tetap bertahap).
 - [ ] Menetapkan model proses dan thread.
 - [ ] Menetapkan kontrak Rust/C++ dan aturan kepemilikan memori.
 - [ ] Menetapkan sistem error, logging, dan tracing.
