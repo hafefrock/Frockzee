@@ -58,13 +58,30 @@ Karena itu, hasil tree builder belum dapat dianggap setara dengan parser HTML br
 
 ### CSS tokenizer tahap awal
 
-Tokenizer CSS berada di `crates/engine-core/src/css/tokenizer.rs`. Implementasi awal mengenali whitespace, identifier, function, at-keyword, hash, string, number, percentage, dimension, tanda baca umum, dan delimiter. Komentar CSS dihapus saat tokenisasi. Tokenizer memiliki unit test untuk aturan dasar, fungsi, nilai numerik, komentar, Unicode, dan custom property.
+Tokenizer CSS berada di `crates/engine-core/src/css/tokenizer.rs`. Implementasi awal mengenali whitespace, identifier, function, at-keyword, hash, string, number, percentage, dimension, tanda baca umum, dan delimiter. Komentar CSS dihapus saat tokenisasi.
 
-Batasan yang diketahui:
+Batasan tokenizer:
 - belum menerapkan seluruh algoritma CSS Syntax Level 3;
 - escape sequence identifier dan decoding escape string belum lengkap;
-- URL token, bad-string/bad-url, CDO/CDC, dan pemulihan input rusak belum ditangani sesuai standar;
-- belum ada parser CSS, selector, cascade, atau computed style.
+- URL token, bad-string/bad-url, CDO/CDC, dan pemulihan input rusak belum ditangani sesuai standar.
+
+### CSS parser tahap awal
+
+Parser CSS berada di `crates/engine-core/src/css/parser.rs` dan tersedia melalui modul `css::parser`. API utama `parse_stylesheet(&str)` menghasilkan `Stylesheet` yang berisi:
+- qualified rules dengan prelude selector mentah dan daftar deklarasi;
+- deklarasi dengan nama properti dan nilai berupa urutan token;
+- at-rules dengan nama, prelude, serta isi blok mentah opsional.
+
+Parser mempertahankan token selector dan nilai agar tahap selector parsing serta validasi nilai dapat dikembangkan terpisah. Pemulihan error deklarasi dasar tersedia agar deklarasi rusak tidak selalu menghentikan deklarasi berikutnya.
+
+Batasan parser:
+- belum mem-parsing selector menjadi AST selector;
+- belum mengevaluasi nilai properti atau memeriksa validitas berdasarkan spesifikasi CSS;
+- isi blok at-rule masih dipertahankan sebagai token mentah, belum diparsing menjadi nested rule;
+- belum menangani seluruh aturan error recovery CSS Syntax dan CSSOM;
+- belum ada cascade, inheritance, computed style, atau layout.
+
+Implementasi ini merupakan parser subset awal, bukan parser CSS yang sepenuhnya sesuai standar.
 
 ### C++ — host JavaScript native
 
@@ -94,6 +111,6 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 
 ## Status saat ini
 
-Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dasar dan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
+Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dan traversal dasar, tokenizer CSS tahap awal, parser CSS subset awal dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
-Belum tersedia: parser HTML yang sesuai standar, traversal DOM lengkap, event DOM, integrasi V8, parser CSS, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
+Belum tersedia: parser HTML yang sesuai standar, selector CSS, cascade, computed style, event DOM, integrasi V8, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
