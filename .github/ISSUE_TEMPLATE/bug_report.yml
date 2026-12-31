@@ -1,0 +1,56 @@
+name: Laporan Bug
+description: Laporkan bug atau perilaku Frockzee yang tidak sesuai.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gunakan template ini untuk melaporkan bug. Jangan sertakan token, kredensial, cookie, atau data pribadi.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Ringkasan
+      description: Jelaskan masalah secara singkat.
+      placeholder: Apa yang terjadi?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Langkah reproduksi
+      description: Berikan langkah minimal agar masalah dapat diulang.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Perilaku yang diharapkan
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Perilaku aktual
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versi atau commit
+      description: Cantumkan versi Frockzee atau hash commit yang digunakan.
+  - type: input
+    id: environment
+    attributes:
+      label: Lingkungan
+      description: OS, arsitektur, versi Rust/CMake/compiler jika relevan.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log atau pesan error
+      description: Hapus token, kredensial, cookie, dan informasi sensitif sebelum mengirim.
