@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use super::border::{self, Border};
 use super::cascade::compute_style;
 use super::parser::{parse_stylesheet, Stylesheet};
 use super::tokenizer::Token;
@@ -81,6 +82,7 @@ pub struct Style {
     pub height: Length,
     pub margin: Edges,
     pub padding: Edges,
+    pub border: Border,
 }
 
 impl Style {
@@ -99,6 +101,7 @@ impl Style {
             height: Length::Auto,
             margin: [Length::Px(0.0); 4],
             padding: [Length::Px(0.0); 4],
+            border: Border::INITIAL,
         }
     }
 
@@ -351,7 +354,15 @@ fn apply(style: &mut Style, property: &str, value: &[Token], parent: &Style, rem
                 parse_length(&tokens, font_size, rem, false, false)
             )
         }
-        _ => true,
+        _ => border::apply(
+            &mut style.border,
+            property,
+            &tokens,
+            &parent.border,
+            font_size,
+            rem,
+        )
+        .unwrap_or(true),
     }
 }
 
@@ -377,7 +388,7 @@ fn parse_display(tokens: &[&Token]) -> Option<Display> {
     )
 }
 
-fn parse_length(
+pub(super) fn parse_length(
     tokens: &[&Token],
     em: f64,
     rem: f64,
@@ -435,7 +446,7 @@ fn parse_line_height(tokens: &[&Token], em: f64, rem: f64) -> Option<LineHeight>
     }
 }
 
-fn parse_color(tokens: &[&Token]) -> Option<Color> {
+pub(super) fn parse_color(tokens: &[&Token]) -> Option<Color> {
     match tokens {
         [Token::Hash(hex)] => parse_hex(hex),
         [Token::Function(name), arguments @ .., Token::CloseParen]

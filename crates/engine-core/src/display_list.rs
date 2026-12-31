@@ -44,11 +44,40 @@ pub fn build_display_list(root: &LayoutBox) -> Vec<DisplayItem> {
                 color: paint.background,
             });
         }
+        if paint.visible {
+            paint_border(layout, &mut items);
+        }
         paint_lines(layout, &mut items);
         pending.extend(layout.children.iter().rev());
     }
 
     items
+}
+
+/// Menggambar tiap sisi border sebagai persegi panjang.
+fn paint_border(layout: &LayoutBox, items: &mut Vec<DisplayItem>) {
+    let edges = layout.paint.border.0;
+    let [top, right, bottom, left] = layout.paint.border.widths();
+    let (x, y, width, height) = (layout.x, layout.y, layout.width, layout.height);
+    let inner = (height - top - bottom).max(0.0);
+    let rects = [
+        (x, y, width, top),
+        (x + width - right, y + top, right, inner),
+        (x, y + height - bottom, width, bottom),
+        (x, y + top, left, inner),
+    ];
+    for (edge, (x, y, width, height)) in edges.iter().zip(rects) {
+        let color = edge.color.unwrap_or(layout.paint.color);
+        if width > 0.0 && height > 0.0 && color.a > 0 {
+            items.push(DisplayItem::Rect {
+                x,
+                y,
+                width,
+                height,
+                color,
+            });
+        }
+    }
 }
 
 /// Menambahkan latar dan teks setiap potongan baris.
@@ -224,5 +253,21 @@ mod tests {
         assert!(list.iter().any(
             |item| matches!(item, DisplayItem::Rect { x, width, .. } if *x == 15.0 && *width == 5.0)
         ));
+    }
+
+    #[test]
+    fn paints_each_border_side_with_its_color() {
+        let list = items(
+            "<style>body{margin:0} div{color:blue; height:10px; border:1px solid rgb(255, 0, 0); \
+             border-left:4px solid; border-bottom-style:none}</style><div></div>",
+        );
+        let rects: Vec<_> = list
+            .iter()
+            .filter_map(|item| match item {
+                DisplayItem::Rect { width, color, .. } => Some((*width, color.r, color.b)),
+                DisplayItem::Text { .. } => None,
+            })
+            .collect();
+        assert_eq!(rects, [(100.0, 255, 0), (1.0, 255, 0), (4.0, 0, 255)]);
     }
 }

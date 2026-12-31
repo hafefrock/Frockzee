@@ -1,12 +1,13 @@
 //! Block layout sederhana dengan keluaran teks.
 //!
-//! Batasan: margin belum collapsing, border belum ada,
+//! Batasan: margin belum collapsing,
 //! `inline-block` diperlakukan seperti inline, dan setiap glyph selebar
 //! setengah ukuran hurufnya. Margin dan padding elemen inline diabaikan.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use crate::css::border::Border;
 use crate::css::computed::{Color, Display, Length, LineHeight, Style, TextAlign};
 use crate::dom::{Document, NodeId, NodeKind};
 
@@ -21,6 +22,8 @@ pub struct Paint {
     pub italic: bool,
     pub align: TextAlign,
     pub visible: bool,
+    /// Hanya digambar untuk kotak blok, bukan potongan teks.
+    pub border: Border,
 }
 
 impl Paint {
@@ -38,6 +41,7 @@ impl Paint {
             italic: style.italic,
             align: style.text_align,
             visible: style.visible,
+            border: style.border,
         }
     }
 
@@ -85,7 +89,7 @@ enum Piece {
     Break,
 }
 
-/// Kotak blok. Posisi dan ukuran mencakup padding, tanpa margin.
+/// Kotak blok. Posisi dan ukuran mencakup padding dan border, tanpa margin.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayoutBox {
     pub name: String,
@@ -150,6 +154,7 @@ impl Flow {
             lines,
             paint: Paint {
                 background: Color::TRANSPARENT,
+                border: Border::INITIAL,
                 ..self.paint
             },
             children: Vec::new(),
@@ -170,14 +175,18 @@ impl Context<'_> {
         let [margin_top, margin_right, margin_bottom, margin_left] = style.margin.map(resolve);
         let [pad_top, pad_right, pad_bottom, pad_left] = style.padding.map(resolve);
 
+        let [line_top, line_right, line_bottom, line_left] = style.border.widths();
+        // Ruang horizontal di sekeliling konten.
+        let frame = pad_left + pad_right + line_left + line_right;
+
         let (content_width, offset) = match style.width {
             Length::Auto => {
-                let used = margin_left + margin_right + pad_left + pad_right;
+                let used = margin_left + margin_right + frame;
                 ((containing - used).max(0.0), margin_left)
             }
             width => {
                 let width = resolve(width);
-                let free = containing - width - pad_left - pad_right;
+                let free = containing - width - frame;
                 let offset = match (style.margin[3], style.margin[1]) {
                     (Length::Auto, Length::Auto) => (free / 2.0).max(0.0),
                     (Length::Auto, _) => (free - margin_right).max(0.0),
@@ -190,8 +199,8 @@ impl Context<'_> {
         let x = left + offset;
         let y = top + margin_top;
         let mut flow = Flow {
-            x: x + pad_left,
-            cursor: y + pad_top,
+            x: x + line_left + pad_left,
+            cursor: y + line_top + pad_top,
             width: content_width,
             paint: Paint::from_style(style),
             pieces: Vec::new(),
@@ -206,9 +215,9 @@ impl Context<'_> {
 
         let content_height = match style.height {
             Length::Px(value) => value,
-            _ => flow.cursor - y - pad_top,
+            _ => flow.cursor - y - line_top - pad_top,
         };
-        let height = pad_top + content_height + pad_bottom;
+        let height = line_top + pad_top + content_height + pad_bottom + line_bottom;
         let name = match self.document.node(id).map(|node| &node.kind) {
             Some(NodeKind::Element { name, .. }) => name.clone(),
             _ => String::new(),
@@ -217,7 +226,7 @@ impl Context<'_> {
             name,
             x,
             y,
-            width: pad_left + content_width + pad_right,
+            width: content_width + frame,
             height,
             lines: Vec::new(),
             paint: Paint::from_style(style),
@@ -412,6 +421,16 @@ mod tests {
         assert!(output.contains("\"empat\"\n"));
         assert!(!output.contains("empatx"));
         assert!(output.contains("body x=0 y=0 w=20 h=48"));
+    }
+
+    #[test]
+    fn borders_take_space_in_the_box() {
+        let output = render(
+            "<style>body{margin:0} div{border:2px solid; padding:3px; height:10px}</style>\
+             <div></div>",
+            100.0,
+        );
+        assert!(output.contains("div x=0 y=0 w=100 h=20"));
     }
 
     #[test]
