@@ -320,3 +320,44 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dan traversal dasar, tokenizer CSS tahap awal, parser CSS subset awal, selector parser dan matcher tahap awal, cascade CSS dasar, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
 Belum tersedia: parser HTML yang sesuai standar, pemuat resource/jaringan, inheritance dan computed style CSS final, event DOM, integrasi V8, layout, rendering, Web API, serta pengujian kompatibilitas web.
+
+## Sistem error, logging, dan tracing
+
+Bagian ini menetapkan kontrak diagnostik engine. Kontrak ini menjadi pedoman implementasi; sistem logging dan tracing belum dianggap tersedia hanya karena aturan ini sudah didokumentasikan.
+
+### Sistem error
+
+- Kode inti menggunakan error bertipe (*typed errors*) pada batas subsistem. Error harus menyampaikan kategori kegagalan yang dapat ditangani pemanggil, bukan hanya teks pesan.
+- Setiap subsistem memiliki tipe error yang sesuai dengan domainnya, misalnya parsing HTML, parsing CSS, DOM, jaringan, runtime, dan platform. Tipe dapat digabungkan pada batas orkestrasi tanpa menghilangkan sumber/kategori asal.
+- Pesan error ditujukan untuk diagnosis manusia. Program harus mengambil keputusan berdasarkan varian/kode error yang stabil, bukan mencocokkan teks pesan.
+- Bedakan input tidak valid, kegagalan resource/lingkungan, pelanggaran kontrak internal, pembatalan, dan kegagalan fatal. Jangan mengubah input web yang rusak menjadi panic.
+- Kesalahan parsing yang dapat dipulihkan harus dicatat sebagai diagnostic atau parse error dan proses dilanjutkan sesuai aturan parser. Hanya kegagalan yang membuat subsistem tidak dapat melanjutkan dengan aman yang boleh menggagalkan operasi.
+- Hindari `unwrap()` atau `expect()` pada jalur yang memproses input web, resource eksternal, atau data lintas FFI. Panic bukan mekanisme normal untuk melaporkan error.
+- `anyhow` atau error dinamis sejenis, bila kelak digunakan, hanya untuk batas aplikasi/orchestrator yang membutuhkan konteks; API internal dan API publik tetap menggunakan error bertipe.
+- Error lintas C ABI dipetakan ke kode status integer yang stabil. Pesan rinci diambil melalui API terpisah dengan ownership dan lifetime yang eksplisit. Panic Rust harus ditangkap di boundary FFI dan tidak boleh melintasi ABI.
+
+### Logging
+
+- Logging menggunakan event terstruktur dengan target subsistem dan level yang konsisten: `error`, `warn`, `info`, `debug`, dan `trace`.
+- Library engine tidak mengambil alih konfigurasi global logger atau menentukan output wajib. Aplikasi host menjadi pihak yang menginisialisasi subscriber/lapisan output dan memilih format serta tujuan log.
+- Engine menyediakan event diagnostik melalui facade yang dapat digunakan host; implementasi awal diarahkan memakai ekosistem crate `tracing`.
+- Pesan log harus ringkas, memiliki konteks yang berguna (misalnya subsistem, operasi, dan kode error), serta tidak menjadikan teks pesan sebagai kontrak API.
+- Jangan mencatat isi halaman, kredensial, cookie, token, header sensitif, atau data pribadi secara default. Data eksternal hanya boleh dicatat jika aman, diperlukan, dan telah disanitasi.
+- Kegagalan yang sudah dikembalikan sebagai error tidak boleh otomatis menghasilkan log berulang pada setiap lapisan. Lapisan yang menangani atau mengakhiri operasi bertanggung jawab mencatatnya pada level yang tepat.
+
+### Tracing
+
+- Tracing digunakan untuk mengikuti satu operasi lintas subsistem, seperti pemuatan dokumen, parsing, penghitungan style, layout, dan rendering.
+- Span harus memiliki nama operasi dan field terstruktur yang stabil serta seperlunya; gunakan ID korelasi dokumen/permintaan jika tersedia.
+- Instrumentasi harus memperhatikan biaya: hindari membangun string atau menghitung field mahal ketika level tracing tidak aktif.
+- Span tidak boleh menyimpan referensi ke data DOM mutable melintasi thread atau memperpanjang lifetime resource tanpa alasan.
+- Operasi lintas thread harus meneruskan ID korelasi atau metadata yang aman secara eksplisit; jangan mengandalkan thread-local context untuk komunikasi antar-thread.
+- Host mengendalikan aktivasi filter, sampling, subscriber, dan ekspor trace. Engine tidak mengirim telemetry ke layanan eksternal secara otomatis.
+
+### Kebijakan implementasi
+
+- Saat implementasi dimulai, gunakan `tracing` untuk instrumentasi dan biarkan host memasang `tracing-subscriber` atau lapisan kompatibel sesuai kebutuhan aplikasi.
+- Tipe error tetap berada di subsistem pemiliknya; tambahkan konversi hanya pada batas yang memang menggabungkan subsistem.
+- Tetapkan kode status C ABI dan pemetaan error saat API FFI nyata dirancang, bukan dengan mengekspos representasi internal Rust.
+- Setiap penambahan error/log/trace penting harus disertai tes untuk klasifikasi error dan memastikan data sensitif tidak bocor.
+- Dokumentasi ini belum menambahkan dependency, logger global, subscriber, exporter, atau API diagnostik publik. Implementasi tersebut dilakukan pada tahap implementasi yang relevan.
