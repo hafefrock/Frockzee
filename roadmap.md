@@ -9,7 +9,7 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Menyiapkan direktori host native C++.
 - [x] Menulis dokumen arsitektur awal.
 - [x] Menyiapkan CI untuk pemeriksaan dan pengujian Rust.
-- [ ] Menetapkan kebijakan versi, kontribusi, dan pelaporan bug.
+- [x] Menetapkan kebijakan versi, kontribusi, dan pelaporan bug (tersedia di VERSIONING.md, CONTRIBUTING.md, dan template issue bug report).
 
 ## Tahap 1 — Kontrak arsitektur
 
