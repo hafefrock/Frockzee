@@ -83,6 +83,24 @@ Batasan parser:
 
 Implementasi ini merupakan parser subset awal, bukan parser CSS yang sepenuhnya sesuai standar.
 
+### CSS selector engine tahap awal
+
+Parser dan matcher selector berada di `crates/engine-core/src/css/selector.rs` dan diekspor melalui `css::selector`.
+
+API yang tersedia:
+- `parse_selector_list(&str)` untuk membangun AST selector;
+- `matches_selector(...)` untuk mencocokkan satu selector kompleks terhadap elemen;
+- `matches_selector_list(...)` untuk mencocokkan daftar selector.
+
+Subset yang didukung meliputi selector tipe dan universal, ID, class, atribut presence dan equality, serta combinator descendant dan child. Pencocokan dilakukan dari compound selector paling kanan menuju ancestor.
+
+Batasan:
+- belum mendukung pseudo-class/pseudo-element, sibling combinator, namespace, selector escape, maupun operator atribut selain equality;
+- belum menghitung specificity;
+- belum ada cascade, inheritance, computed style, atau integrasi selector dengan style engine.
+
+Implementasi ini adalah subset awal dan bukan dukungan penuh CSS Selectors.
+
 ### C++ — host JavaScript native
 
 C++ menjadi lapisan integrasi untuk V8. Lapisan ini kelak mengelola siklus hidup isolate/context dan binding native. Antarmuka lintas bahasa harus kecil dan terdokumentasi.
@@ -111,6 +129,6 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 
 ## Status saat ini
 
-Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dan traversal dasar, tokenizer CSS tahap awal, parser CSS subset awal dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
+Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dan traversal dasar, tokenizer CSS tahap awal, parser CSS subset awal, selector parser dan matcher tahap awal dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
-Belum tersedia: parser HTML yang sesuai standar, selector CSS, cascade, computed style, event DOM, integrasi V8, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
+Belum tersedia: parser HTML yang sesuai standar, cascade, computed style, event DOM, integrasi V8, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
