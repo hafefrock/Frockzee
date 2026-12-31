@@ -11,3 +11,6 @@ path = "src/lib.rs"
 [[bin]]
 name = "frockzee"
 path = "src/main.rs"
+
+[dependencies]
+entities = "1.0"

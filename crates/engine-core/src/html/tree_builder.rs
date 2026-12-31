@@ -45,7 +45,9 @@ pub fn build_dom(tokens: Vec<Token>) -> Document {
                     document.append_child(root, NodeKind::Comment(value));
                 }
                 Token::Text(value) if value.trim().is_empty() => {}
-                Token::StartTag { name, attributes, .. } if name == "html" => {
+                Token::StartTag {
+                    name, attributes, ..
+                } if name == "html" => {
                     let id = document.append_child(root, NodeKind::Element { name, attributes });
                     html = Some(id);
                     open_elements.push(id);
@@ -64,7 +66,9 @@ pub fn build_dom(tokens: Vec<Token>) -> Document {
                 Token::Comment(value) => {
                     document.append_child(html.expect("html tersedia"), NodeKind::Comment(value));
                 }
-                Token::StartTag { name, attributes, .. } if name == "head" => {
+                Token::StartTag {
+                    name, attributes, ..
+                } if name == "head" => {
                     let id = document.append_child(
                         html.expect("html tersedia"),
                         NodeKind::Element { name, attributes },
@@ -80,7 +84,10 @@ pub fn build_dom(tokens: Vec<Token>) -> Document {
                 }
             },
             InsertionMode::InHead => match token.clone() {
-                Token::Text(value) if value.trim().is_empty() => {
+                // Teks di dalam <title>, <style>, atau <script> tetap milik elemen itu.
+                Token::Text(value)
+                    if value.trim().is_empty() || open_elements.last() != head.as_ref() =>
+                {
                     let parent = *open_elements.last().expect("head berada di stack");
                     document.append_text(parent, value);
                 }
@@ -88,15 +95,21 @@ pub fn build_dom(tokens: Vec<Token>) -> Document {
                     let parent = *open_elements.last().expect("head berada di stack");
                     document.append_child(parent, NodeKind::Comment(value));
                 }
-                Token::StartTag { name, attributes, .. }
-                    if matches!(name.as_str(), "base" | "basefont" | "bgsound" | "link" | "meta") =>
+                Token::StartTag {
+                    name, attributes, ..
+                } if matches!(
+                    name.as_str(),
+                    "base" | "basefont" | "bgsound" | "link" | "meta"
+                ) =>
                 {
                     let parent = *open_elements.last().expect("head berada di stack");
                     document.append_child(parent, NodeKind::Element { name, attributes });
                 }
-                Token::StartTag { name, attributes, self_closing }
-                    if matches!(name.as_str(), "title" | "style" | "script" | "noscript") =>
-                {
+                Token::StartTag {
+                    name,
+                    attributes,
+                    self_closing,
+                } if matches!(name.as_str(), "title" | "style" | "script" | "noscript") => {
                     let parent = *open_elements.last().expect("head berada di stack");
                     let id = document.append_child(parent, NodeKind::Element { name, attributes });
                     if !self_closing {
@@ -136,7 +149,9 @@ pub fn build_dom(tokens: Vec<Token>) -> Document {
                 Token::Comment(value) => {
                     document.append_child(html.expect("html tersedia"), NodeKind::Comment(value));
                 }
-                Token::StartTag { name, attributes, .. } if name == "body" => {
+                Token::StartTag {
+                    name, attributes, ..
+                } if name == "body" => {
                     let id = document.append_child(
                         html.expect("html tersedia"),
                         NodeKind::Element { name, attributes },
@@ -153,41 +168,46 @@ pub fn build_dom(tokens: Vec<Token>) -> Document {
                     reprocess = true;
                 }
             },
-            InsertionMode::InBody => {
-                match token {
-                    Token::Doctype { .. } => {}
-                    Token::Comment(value) => {
-                        let current = *open_elements.last().expect("body berada di stack");
-                        document.append_child(current, NodeKind::Comment(value));
-                    }
-                    Token::Text(value) => {
-                        let current = *open_elements.last().expect("body berada di stack");
-                        document.append_text(current, value);
-                    }
-                    Token::StartTag { name, attributes, self_closing } => {
-                        if !matches!(name.as_str(), "html" | "head" | "body") {
-                            if name == "p" {
-                                pop_open_element(&document, &mut open_elements, "p");
-                            }
-                            let current = *open_elements.last().expect("body berada di stack");
-                            let id = document.append_child(
-                                current,
-                                NodeKind::Element { name: name.clone(), attributes },
-                            );
-                            if !self_closing && !is_void_element(&name) {
-                                open_elements.push(id);
-                            }
+            InsertionMode::InBody => match token.clone() {
+                Token::Doctype { .. } => {}
+                Token::Comment(value) => {
+                    let current = *open_elements.last().expect("body berada di stack");
+                    document.append_child(current, NodeKind::Comment(value));
+                }
+                Token::Text(value) => {
+                    let current = *open_elements.last().expect("body berada di stack");
+                    document.append_text(current, value);
+                }
+                Token::StartTag {
+                    name,
+                    attributes,
+                    self_closing,
+                } => {
+                    if !matches!(name.as_str(), "html" | "head" | "body") {
+                        if name == "p" {
+                            pop_open_element(&document, &mut open_elements, "p");
                         }
-                    }
-                    Token::EndTag { name } => {
-                        if name == "body" || name == "html" {
-                            open_elements.truncate(2);
-                        } else {
-                            pop_open_element(&document, &mut open_elements, &name);
+                        let current = *open_elements.last().expect("body berada di stack");
+                        let id = document.append_child(
+                            current,
+                            NodeKind::Element {
+                                name: name.clone(),
+                                attributes,
+                            },
+                        );
+                        if !self_closing && !is_void_element(&name) {
+                            open_elements.push(id);
                         }
                     }
                 }
-            }
+                Token::EndTag { name } => {
+                    if name == "body" || name == "html" {
+                        open_elements.truncate(2);
+                    } else {
+                        pop_open_element(&document, &mut open_elements, &name);
+                    }
+                }
+            },
         }
 
         if reprocess {
@@ -215,10 +235,13 @@ fn ensure_html(
     root: NodeId,
 ) {
     if html.is_none() {
-        let id = document.append_child(root, NodeKind::Element {
-            name: "html".into(),
-            attributes: Default::default(),
-        });
+        let id = document.append_child(
+            root,
+            NodeKind::Element {
+                name: "html".into(),
+                attributes: Default::default(),
+            },
+        );
         *html = Some(id);
         open_elements.clear();
         open_elements.push(id);
@@ -232,10 +255,13 @@ fn ensure_head(
     html: Option<NodeId>,
 ) {
     if head.is_none() {
-        let id = document.append_child(html.expect("html harus tersedia"), NodeKind::Element {
-            name: "head".into(),
-            attributes: Default::default(),
-        });
+        let id = document.append_child(
+            html.expect("html harus tersedia"),
+            NodeKind::Element {
+                name: "head".into(),
+                attributes: Default::default(),
+            },
+        );
         *head = Some(id);
         open_elements.truncate(1);
         open_elements.push(id);
@@ -250,10 +276,13 @@ fn ensure_body(
 ) {
     if body.is_none() {
         let html_id = html.expect("html harus tersedia");
-        let id = document.append_child(html_id, NodeKind::Element {
-            name: "body".into(),
-            attributes: Default::default(),
-        });
+        let id = document.append_child(
+            html_id,
+            NodeKind::Element {
+                name: "body".into(),
+                attributes: Default::default(),
+            },
+        );
         *body = Some(id);
         open_elements.clear();
         open_elements.push(html_id);
@@ -277,8 +306,20 @@ fn pop_open_element(document: &Document, open_elements: &mut Vec<NodeId>, name: 
 fn is_void_element(name: &str) -> bool {
     matches!(
         name,
-        "area" | "base" | "br" | "col" | "embed" | "hr" | "img" | "input" | "link"
-            | "meta" | "param" | "source" | "track" | "wbr"
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
     )
 }
 
@@ -296,13 +337,25 @@ mod tests {
     use crate::dom::NodeId;
 
     fn document_sections(document: &Document) -> (NodeId, NodeId, NodeId) {
-        let html = document.node(document.root()).unwrap().children.iter().copied()
-            .find(|id| element_name(document, *id) == Some("html")).unwrap();
+        let html = document
+            .node(document.root())
+            .unwrap()
+            .children
+            .iter()
+            .copied()
+            .find(|id| element_name(document, *id) == Some("html"))
+            .unwrap();
         let children = &document.node(html).unwrap().children;
-        let head = children.iter().copied()
-            .find(|id| element_name(document, *id) == Some("head")).unwrap();
-        let body = children.iter().copied()
-            .find(|id| element_name(document, *id) == Some("body")).unwrap();
+        let head = children
+            .iter()
+            .copied()
+            .find(|id| element_name(document, *id) == Some("head"))
+            .unwrap();
+        let body = children
+            .iter()
+            .copied()
+            .find(|id| element_name(document, *id) == Some("body"))
+            .unwrap();
         (html, head, body)
     }
 
@@ -330,7 +383,10 @@ mod tests {
             NodeKind::Element { attributes, .. }
                 if attributes.get("class").map(String::as_str) == Some("intro")
         ));
-        assert_eq!(document.node(node.children[0]).unwrap().kind, NodeKind::Text("Halo dunia".into()));
+        assert_eq!(
+            document.node(node.children[0]).unwrap().kind,
+            NodeKind::Text("Halo dunia".into())
+        );
     }
 
     #[test]
@@ -342,7 +398,10 @@ mod tests {
 
         assert_eq!(children.len(), 3);
         assert_eq!(element_name(&document, children[1]), Some("br"));
-        assert_eq!(document.node(children[2]).unwrap().kind, NodeKind::Text("B".into()));
+        assert_eq!(
+            document.node(children[2]).unwrap().kind,
+            NodeKind::Text("B".into())
+        );
     }
 
     #[test]
@@ -362,9 +421,31 @@ mod tests {
         let children = &document.node(document.root()).unwrap().children;
 
         assert_eq!(children.len(), 3);
-        assert_eq!(document.node(children[0]).unwrap().kind, NodeKind::Doctype { name: "html".into() });
-        assert_eq!(document.node(children[1]).unwrap().kind, NodeKind::Comment("catatan".into()));
+        assert_eq!(
+            document.node(children[0]).unwrap().kind,
+            NodeKind::Doctype {
+                name: "html".into()
+            }
+        );
+        assert_eq!(
+            document.node(children[1]).unwrap().kind,
+            NodeKind::Comment("catatan".into())
+        );
         assert_eq!(element_name(&document, children[2]), Some("html"));
+    }
+
+    #[test]
+    fn keeps_title_text_inside_title() {
+        let document = parse_html("<title>A &amp; B</title><p>Isi</p>");
+        let (_, head, body) = document_sections(&document);
+        let title = document.node(head).unwrap().children[0];
+        let text = document.node(title).unwrap().children[0];
+
+        assert_eq!(
+            document.node(text).unwrap().kind,
+            NodeKind::Text("A & B".into())
+        );
+        assert_eq!(document.node(body).unwrap().children.len(), 1);
     }
 
     #[test]
@@ -372,7 +453,13 @@ mod tests {
         let document = parse_html("<title>Judul</title><p>Isi</p>");
         let (_, head, body) = document_sections(&document);
 
-        assert_eq!(element_name(&document, document.node(head).unwrap().children[0]), Some("title"));
-        assert_eq!(element_name(&document, document.node(body).unwrap().children[0]), Some("p"));
+        assert_eq!(
+            element_name(&document, document.node(head).unwrap().children[0]),
+            Some("title")
+        );
+        assert_eq!(
+            element_name(&document, document.node(body).unwrap().children[0]),
+            Some("p")
+        );
     }
 }
