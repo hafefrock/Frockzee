@@ -37,6 +37,8 @@ API DOM yang tersedia saat ini:
 - melepas child tanpa menghapus node dari arena;
 - membaca, menetapkan, dan menghapus atribut;
 - mengambil gabungan teks dari node dan turunannya;
+- membaca parent, children, child pertama, dan child terakhir;
+- mencari elemen berdasarkan nama tag atau atribut `id` dalam subtree dengan traversal depth-first preorder;
 - memeriksa batas hierarki agar node tidak menjadi turunannya sendiri.
 
 Cakupan parser awal:
@@ -49,7 +51,7 @@ Batasan yang diketahui:
 - belum menerapkan aturan insertion mode dan foster parenting HTML Living Standard;
 - belum ada implied end tags atau pemulihan markup rusak yang lengkap;
 - belum ada template contents, namespace SVG/MathML, atau decoding character reference;
-- API traversal masih minimal dan belum menyediakan iterator/pencarian elemen;
+- traversal menggunakan pencarian depth-first berbasis stack; iterator DOM yang mempertahankan state dan live collection belum tersedia;
 - belum ada event DOM atau binding JavaScript.
 
 Karena itu, hasil tree builder belum dapat dianggap setara dengan parser HTML browser modern.
