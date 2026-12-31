@@ -7,13 +7,17 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
-    Doctype { name: String },
+    Doctype {
+        name: String,
+    },
     StartTag {
         name: String,
         attributes: BTreeMap<String, String>,
         self_closing: bool,
     },
-    EndTag { name: String },
+    EndTag {
+        name: String,
+    },
     Comment(String),
     Text(String),
 }
@@ -24,7 +28,7 @@ pub struct Tokenizer {
 }
 
 impl Tokenizer {
-    pub fn new(input: &'a str) -> Self {
+    pub fn new(input: &str) -> Self {
         Self {
             input: input.chars().collect(),
             position: 0,
@@ -44,9 +48,7 @@ impl Tokenizer {
                 } else {
                     tokens.push(self.read_text_char());
                 }
-            } else if self.peek() == Some('<')
-                && self.peek_next().is_some_and(is_name_start)
-            {
+            } else if self.peek() == Some('<') && self.peek_next().is_some_and(is_name_start) {
                 tokens.push(self.read_start_tag());
             } else {
                 tokens.push(self.read_text());
@@ -73,7 +75,10 @@ impl Tokenizer {
         self.input
             .get(self.position..self.position + chars.len())
             .is_some_and(|slice| {
-                slice.iter().zip(chars.iter()).all(|(a, b)| a.eq_ignore_ascii_case(b))
+                slice
+                    .iter()
+                    .zip(chars.iter())
+                    .all(|(a, b)| a.eq_ignore_ascii_case(b))
             })
     }
 
@@ -233,13 +238,13 @@ impl Tokenizer {
             Some(_) => {
                 let start = self.position;
                 while self.peek().is_some_and(|ch| {
-                    !ch.is_whitespace() && ch != '>' && !(ch == '/' && self.peek_next() == Some('>'))
+                    !ch.is_whitespace()
+                        && ch != '>'
+                        && !(ch == '/' && self.peek_next() == Some('>'))
                 }) {
                     self.consume(1);
                 }
-                self.input[start..self.position]
-                    .iter()
-                    .collect::<String>()
+                self.input[start..self.position].iter().collect::<String>()
             }
             None => String::new(),
         }
@@ -264,7 +269,9 @@ mod tests {
         assert_eq!(
             tokens,
             vec![
-                Token::Doctype { name: "html".into() },
+                Token::Doctype {
+                    name: "html".into(),
+                },
                 Token::StartTag {
                     name: "p".into(),
                     attributes: BTreeMap::new(),
