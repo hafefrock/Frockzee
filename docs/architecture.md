@@ -56,6 +56,16 @@ Batasan yang diketahui:
 
 Karena itu, hasil tree builder belum dapat dianggap setara dengan parser HTML browser modern.
 
+### CSS tokenizer tahap awal
+
+Tokenizer CSS berada di `crates/engine-core/src/css/tokenizer.rs`. Implementasi awal mengenali whitespace, identifier, function, at-keyword, hash, string, number, percentage, dimension, tanda baca umum, dan delimiter. Komentar CSS dihapus saat tokenisasi. Tokenizer memiliki unit test untuk aturan dasar, fungsi, nilai numerik, komentar, Unicode, dan custom property.
+
+Batasan yang diketahui:
+- belum menerapkan seluruh algoritma CSS Syntax Level 3;
+- escape sequence identifier dan decoding escape string belum lengkap;
+- URL token, bad-string/bad-url, CDO/CDC, dan pemulihan input rusak belum ditangani sesuai standar;
+- belum ada parser CSS, selector, cascade, atau computed style.
+
 ### C++ — host JavaScript native
 
 C++ menjadi lapisan integrasi untuk V8. Lapisan ini kelak mengelola siklus hidup isolate/context dan binding native. Antarmuka lintas bahasa harus kecil dan terdokumentasi.
