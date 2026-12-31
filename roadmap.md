@@ -1,6 +1,6 @@
 # Roadmap Frockzee
 
-Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status awal: fondasi repositori.
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status: fondasi repositori dan tokenizer HTML awal.
 
 ## Tahap 0 — Fondasi repositori
 
@@ -22,11 +22,12 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status aw
 ## Tahap 2 — Fondasi dokumen
 
 - [ ] Membuat pemuat resource dasar.
-- [ ] Membuat tokenizer dan parser HTML.
-- [ ] Membuat model DOM dan operasi node.
+- [x] Membuat tokenizer HTML tahap awal (belum sesuai seluruh HTML Living Standard).
+- [ ] Membuat parser HTML dan model DOM.
+- [ ] Membuat operasi node dan traversal DOM.
 - [ ] Membuat tokenizer dan parser CSS.
 - [ ] Membuat selector, cascade, dan computed style.
-- [ ] Menambahkan pengujian unit untuk parser dan DOM.
+- [ ] Menambahkan pengujian berbasis corpus standar HTML.
 
 ## Tahap 3 — Layout dan rendering
 
