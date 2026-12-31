@@ -1,13 +1,14 @@
 //! CSS cascade dasar untuk menggabungkan deklarasi stylesheet pada elemen DOM.
 //!
-//! Cakupan saat ini: author stylesheets, specificity selector, !important,
-//! dan urutan sumber. Origin cascade lengkap dan inline style belum tersedia;
-//! inheritance serta computed value ada di modul `computed`.
+//! Cakupan saat ini: author stylesheets, atribut `style`, shorthand
+//! `margin`/`padding`, specificity selector, !important, dan urutan sumber.
+//! Origin cascade lengkap belum tersedia; inheritance serta computed value ada
+//! di modul `computed`.
 
 use std::collections::BTreeMap;
 
 use super::computed::is_valid_declaration;
-use super::parser::{Rule, Stylesheet};
+use super::parser::{parse_stylesheet, Declaration, Rule, Stylesheet};
 use super::selector::{matches_selector, parse_selector_tokens, ComplexSelector, SelectorList};
 use super::tokenizer::Token;
 use crate::dom::{Document, NodeId};
@@ -69,6 +70,7 @@ impl ComputedStyle {
 struct Candidate {
     value: Vec<Token>,
     important: bool,
+    inline: bool,
     specificity: Specificity,
     source_order: usize,
 }
@@ -99,30 +101,16 @@ pub fn compute_style(
             };
 
             for declaration in &qualified.declarations {
-                let order = source_order;
+                add_declaration(&mut winners, declaration, false, specificity, source_order);
                 source_order = source_order.saturating_add(1);
-
-                let (value, important) = strip_important(&declaration.value);
-                let property = declaration.name.to_ascii_lowercase();
-                if !is_valid_declaration(&property, &value) {
-                    continue;
-                }
-                let candidate = Candidate {
-                    value,
-                    important,
-                    specificity,
-                    source_order: order,
-                };
-
-                let should_replace = winners
-                    .get(&property)
-                    .is_none_or(|current| outranks(&candidate, current));
-
-                if should_replace {
-                    winners.insert(property, candidate);
-                }
             }
         }
+    }
+
+    for declaration in &inline_declarations(document, element) {
+        let specificity = Specificity::default();
+        add_declaration(&mut winners, declaration, true, specificity, source_order);
+        source_order = source_order.saturating_add(1);
     }
 
     ComputedStyle {
@@ -130,6 +118,96 @@ pub fn compute_style(
             .into_iter()
             .map(|(name, candidate)| (name, candidate.value))
             .collect(),
+    }
+}
+
+/// Deklarasi dari atribut `style` milik elemen.
+fn inline_declarations(document: &Document, element: NodeId) -> Vec<Declaration> {
+    let Ok(Some(style)) = document.get_attribute(element, "style") else {
+        return Vec::new();
+    };
+    // Dibungkus sebagai satu aturan agar parser stylesheet dapat dipakai ulang.
+    match parse_stylesheet(&format!("x{{{style}}}"))
+        .rules
+        .into_iter()
+        .next()
+    {
+        Some(Rule::Qualified(rule)) => rule.declarations,
+        _ => Vec::new(),
+    }
+}
+
+fn add_declaration(
+    winners: &mut BTreeMap<String, Candidate>,
+    declaration: &Declaration,
+    inline: bool,
+    specificity: Specificity,
+    source_order: usize,
+) {
+    let (value, important) = strip_important(&declaration.value);
+    let name = declaration.name.to_ascii_lowercase();
+
+    for (property, value) in expand_shorthand(name, value) {
+        let candidate = Candidate {
+            value,
+            important,
+            inline,
+            specificity,
+            source_order,
+        };
+        let should_replace = winners
+            .get(&property)
+            .is_none_or(|current| outranks(&candidate, current));
+
+        if should_replace {
+            winners.insert(property, candidate);
+        }
+    }
+}
+
+/// Memecah `margin`/`padding` menjadi longhand. Nilai tidak valid menghasilkan
+/// daftar kosong sehingga seluruh deklarasi diabaikan.
+fn expand_shorthand(name: String, value: Vec<Token>) -> Vec<(String, Vec<Token>)> {
+    if name != "margin" && name != "padding" {
+        return if is_valid_declaration(&name, &value) {
+            vec![(name, value)]
+        } else {
+            Vec::new()
+        };
+    }
+
+    let parts: Vec<Token> = value
+        .into_iter()
+        .filter(|token| *token != Token::Whitespace)
+        .collect();
+    // Indeks bagian untuk sisi atas, kanan, bawah, kiri.
+    let order = match parts.len() {
+        1 => [0, 0, 0, 0],
+        2 => [0, 1, 0, 1],
+        3 => [0, 1, 2, 1],
+        4 => [0, 1, 2, 3],
+        _ => return Vec::new(),
+    };
+    let has_wide_keyword = parts.iter().any(|token| {
+        matches!(token, Token::Ident(word)
+            if ["inherit", "initial", "unset"].iter().any(|k| word.eq_ignore_ascii_case(k)))
+    });
+    if parts.len() > 1 && has_wide_keyword {
+        return Vec::new();
+    }
+
+    let longhands: Vec<(String, Vec<Token>)> = ["top", "right", "bottom", "left"]
+        .iter()
+        .zip(order)
+        .map(|(side, index)| (format!("{name}-{side}"), vec![parts[index].clone()]))
+        .collect();
+    if longhands
+        .iter()
+        .all(|(property, value)| is_valid_declaration(property, value))
+    {
+        longhands
+    } else {
+        Vec::new()
     }
 }
 
@@ -149,9 +227,15 @@ fn matching_specificity(
 fn outranks(candidate: &Candidate, current: &Candidate) -> bool {
     (
         candidate.important,
+        candidate.inline,
         candidate.specificity,
         candidate.source_order,
-    ) > (current.important, current.specificity, current.source_order)
+    ) > (
+        current.important,
+        current.inline,
+        current.specificity,
+        current.source_order,
+    )
 }
 
 fn strip_important(tokens: &[Token]) -> (Vec<Token>, bool) {
@@ -249,5 +333,35 @@ mod tests {
         let style = compute_style(&document, element, &[first, second]);
 
         assert_eq!(value(&style, "color"), vec![Token::Ident("blue".into())]);
+    }
+
+    #[test]
+    fn expands_box_shorthand_in_source_order() {
+        let (document, element) = fixture();
+        let sheet = parse_stylesheet("p { margin: 1px 2px 3px; margin-left: 9px; padding: 4px x }");
+        let style = compute_style(&document, element, &[sheet]);
+        let px = |name| match value(&style, name).as_slice() {
+            [Token::Dimension { value, .. }] => *value,
+            other => panic!("panjang diharapkan: {other:?}"),
+        };
+
+        assert_eq!(px("margin-top"), 1.0);
+        assert_eq!(px("margin-right"), 2.0);
+        assert_eq!(px("margin-bottom"), 3.0);
+        assert_eq!(px("margin-left"), 9.0);
+        assert_eq!(style.get("padding-top"), None);
+    }
+
+    #[test]
+    fn style_attribute_beats_selectors_but_not_important() {
+        let (mut document, element) = fixture();
+        document
+            .set_attribute(element, "style", "color: green; display: inline")
+            .unwrap();
+        let sheet = parse_stylesheet("#intro { color: red; display: block !important }");
+        let style = compute_style(&document, element, &[sheet]);
+
+        assert_eq!(value(&style, "color"), vec![Token::Ident("green".into())]);
+        assert_eq!(value(&style, "display"), vec![Token::Ident("block".into())]);
     }
 }

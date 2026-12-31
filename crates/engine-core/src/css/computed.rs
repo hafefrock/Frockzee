@@ -1,12 +1,11 @@
 //! Computed style: inheritance, validasi nilai, dan resolusi satuan.
 //!
-//! Subset properti longhand saja. Shorthand (`margin`, `padding`), atribut
-//! `style`, `calc()`, dan sebagian besar satuan belum didukung.
+//! Subset properti saja. `calc()` dan sebagian besar satuan belum didukung.
 
 use std::collections::BTreeMap;
 
 use super::cascade::compute_style;
-use super::parser::Stylesheet;
+use super::parser::{parse_stylesheet, Stylesheet};
 use super::tokenizer::Token;
 use crate::dom::{Document, NodeId, NodeKind};
 
@@ -118,8 +117,23 @@ impl Style {
     }
 }
 
+/// Stylesheet dari elemen `<style>`, sesuai urutan dokumen.
+fn embedded_stylesheets(document: &Document) -> Vec<Stylesheet> {
+    document
+        .get_elements_by_tag_name(document.root(), "style")
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|id| document.text_content(id).ok())
+        .map(|css| parse_stylesheet(&css))
+        .collect()
+}
+
 /// Menghitung style seluruh elemen dari atas ke bawah.
+///
+/// Isi elemen `<style>` diterapkan setelah `stylesheets` yang diberikan.
 pub fn compute_styles(document: &Document, stylesheets: &[Stylesheet]) -> BTreeMap<NodeId, Style> {
+    let mut sheets = stylesheets.to_vec();
+    sheets.extend(embedded_stylesheets(document));
     let mut styles = BTreeMap::new();
     let mut root_font_size = None;
     let mut stack = vec![(document.root(), Style::initial())];
@@ -130,7 +144,7 @@ pub fn compute_styles(document: &Document, stylesheets: &[Stylesheet]) -> BTreeM
         };
         let style = if let NodeKind::Element { name, .. } = &node.kind {
             let rem = root_font_size.unwrap_or(INITIAL_FONT_SIZE);
-            let style = element_style(document, id, name, &parent, rem, stylesheets);
+            let style = element_style(document, id, name, &parent, rem, &sheets);
             root_font_size.get_or_insert(style.font_size);
             styles.insert(id, style.clone());
             style
@@ -510,6 +524,17 @@ mod tests {
     fn paragraph_default_margin_follows_font_size() {
         let style = style_of("<p>x</p>", "p { font-size: 32px }", "p");
         assert_eq!(style.margin[0], Length::Px(32.0));
+    }
+
+    #[test]
+    fn reads_style_elements_and_attributes() {
+        let style = style_of(
+            "<style>p { color: red; padding: 2px }</style><p style='color: blue'>x</p>",
+            "",
+            "p",
+        );
+        assert_eq!(style.color, Color::rgb(0, 0, 255));
+        assert_eq!(style.padding, [Length::Px(2.0); 4]);
     }
 
     #[test]

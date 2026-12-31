@@ -41,8 +41,8 @@ Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa 
 - [x] Membuat pencocok selector CSS terhadap DOM untuk subset yang didukung.
 - [x] Membuat cascade CSS dasar: selector yang cocok, specificity, `!important`, dan urutan sumber.
 - [x] Membuat inheritance, validasi nilai, dan computed style untuk subset properti longhand.
-- [ ] Menambahkan shorthand (`margin`, `padding`).
-- [ ] Memproses elemen `<style>` dan atribut `style`.
+- [x] Menambahkan shorthand (`margin`, `padding`).
+- [x] Memproses elemen `<style>` dan atribut `style`.
 
 Peningkatan berikut berjalan bertahap dan tidak menghalangi Tahap 3:
 
