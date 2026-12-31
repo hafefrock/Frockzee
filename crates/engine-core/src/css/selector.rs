@@ -43,7 +43,12 @@ pub enum Combinator {
 
 /// Mem-parsing daftar selector CSS dari teks.
 pub fn parse_selector_list(input: &str) -> Result<SelectorList, String> {
-    SelectorParser::new(Tokenizer::new(input).tokenize()).parse()
+    parse_selector_tokens(&Tokenizer::new(input).tokenize())
+}
+
+/// Mem-parsing selector dari token CSS yang sudah tersedia.
+pub(crate) fn parse_selector_tokens(tokens: &[Token]) -> Result<SelectorList, String> {
+    SelectorParser::new(tokens.to_vec()).parse()
 }
 
 /// Memeriksa apakah elemen cocok dengan setidaknya satu selector dalam daftar.
