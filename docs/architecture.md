@@ -6,6 +6,66 @@ Frockzee adalah mesin peramban mandiri. Repositori ini berfokus pada kemampuan i
 
 Frockzee tidak menggunakan Chromium, WebKit, atau Gecko sebagai engine rendering dasarnya.
 
+## Batas modul dan tanggung jawab subsistem
+
+Batas berikut menjadi kontrak arsitektur awal. Daftar ini menetapkan kepemilikan tanggung jawab, bukan berarti semua modul sudah diimplementasikan.
+
+| Modul | Tanggung jawab | Tidak bertanggung jawab atas |
+|---|---|---|
+| `platform` | Abstraksi OS: berkas, waktu, thread, dan kemampuan platform | Kebijakan web atau parsing dokumen |
+| `net` | Mengambil resource, mengelola respons, dan menerapkan kebijakan jaringan | DOM, CSS, layout, dan eksekusi JavaScript |
+| `html` | Tokenisasi HTML dan algoritma tree builder | Kepemilikan model node DOM |
+| `dom` | Node, relasi pohon, atribut, mutasi, traversal, dan event DOM | Parsing sintaks HTML/CSS dan layout |
+| `css` | Tokenisasi, parsing, selector, cascade, inheritance, dan nilai style | Menggambar piksel atau mengambil resource jaringan |
+| `layout` | Mengubah DOM dan style menjadi geometri/layout tree | Parsing HTML/CSS dan backend grafis |
+| `paint` | Mengubah hasil layout menjadi display list/perintah gambar | Mengatur DOM atau menjalankan JavaScript |
+| `compositor` | Menggabungkan layer/frame dan mengatur invalidasi tampilan | Menentukan semantik HTML/CSS |
+| `runtime` | Mengorkestrasi siklus hidup dokumen, task, dan event loop | Mengambil alih kepemilikan internal subsistem |
+| `native/v8-host` | Host V8, lifecycle isolate/context, dan adapter binding native | Menjadi pemilik utama DOM atau state engine |
+
+### Arah dependensi
+
+Arah dependensi yang diizinkan:
+
+1. `html` boleh menggunakan API `dom` untuk membangun dokumen; `dom` tidak boleh bergantung pada parser `html`.
+2. `css` boleh membaca DOM melalui API publik `dom`; DOM tidak boleh bergantung pada CSS.
+3. `layout` membaca DOM dan hasil style; DOM dan CSS tidak boleh bergantung pada layout.
+4. `paint` mengonsumsi hasil layout; layout tidak boleh bergantung pada backend paint.
+5. `compositor` mengonsumsi display list/layer dari tahap paint.
+6. `runtime` mengoordinasikan subsistem melalui API yang ditetapkan, bukan mengakses detail internalnya.
+7. `net` dan `platform` menyediakan layanan dasar melalui interface yang sempit; keduanya tidak mengimpor modul tingkat dokumen.
+8. Integrasi V8 berkomunikasi dengan Rust melalui boundary C ABI/handle yang eksplisit. V8 tidak menyimpan pointer Rust tanpa aturan lifetime yang terdokumentasi.
+
+### Struktur modul Rust yang dituju
+
+Semua modul inti tetap berada di workspace Rust. Untuk tahap awal, modul dapat berada dalam crate `frockzee-engine-core`; pemisahan menjadi beberapa crate hanya dilakukan jika batas API dan kebutuhan build sudah jelas.
+
+```text
+crates/engine-core/src/
+├── platform/
+├── net/
+├── html/
+├── dom/
+├── css/
+├── layout/
+├── paint/
+├── compositor/
+└── runtime/
+native/
+└── v8-host/
+```
+
+Direktori `dom.rs` yang ada saat ini boleh dipertahankan sebagai modul file Rust; pemindahan ke `dom/mod.rs` tidak menjadi syarat tahap ini.
+
+### Aturan batas modul
+
+- Modul hanya mengekspos API publik yang memang dibutuhkan subsistem lain.
+- Hindari circular dependency; bila dua subsistem membutuhkan kontrak bersama, letakkan tipe/interface netral pada lapisan yang lebih rendah.
+- Jangan berbagi mutable global state antar-modul.
+- Kepemilikan data harus jelas; gunakan handle/ID bertipe bila referensi lintas subsistem diperlukan.
+- Perubahan kontrak publik harus disertai tes dan pembaruan dokumentasi.
+- Struktur ini adalah target arsitektur; status implementasi setiap modul tetap dicatat terpisah.
+
 ## Pembagian komponen
 
 ### Rust — inti engine
