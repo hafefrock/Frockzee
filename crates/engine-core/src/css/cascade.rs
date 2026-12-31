@@ -110,7 +110,7 @@ pub fn compute_style(
 
                 let should_replace = winners
                     .get(&property)
-                    .is_none_or(|current| outranks(&candidate, current));
+                    .map_or(true, |current| outranks(&candidate, current));
 
                 if should_replace {
                     winners.insert(property, candidate);
