@@ -18,15 +18,15 @@ pub enum Token {
     Text(String),
 }
 
-pub struct Tokenizer<'a> {
-    input: &'a [char],
+pub struct Tokenizer {
+    input: Vec<char>,
     position: usize,
 }
 
-impl<'a> Tokenizer<'a> {
+impl Tokenizer {
     pub fn new(input: &'a str) -> Self {
         Self {
-            input: &input.chars().collect::<Vec<_>>(),
+            input: input.chars().collect(),
             position: 0,
         }
     }
@@ -233,15 +233,13 @@ impl<'a> Tokenizer<'a> {
             Some(_) => {
                 let start = self.position;
                 while self.peek().is_some_and(|ch| {
-                    !ch.is_whitespace() && ch != '>'
+                    !ch.is_whitespace() && ch != '>' && !(ch == '/' && self.peek_next() == Some('>'))
                 }) {
                     self.consume(1);
                 }
                 self.input[start..self.position]
                     .iter()
                     .collect::<String>()
-                    .trim_end_matches('/')
-                    .to_string()
             }
             None => String::new(),
         }
