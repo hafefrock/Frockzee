@@ -1,6 +1,6 @@
 # Roadmap Frockzee
 
-Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: fondasi repositori, tokenizer dan tree builder HTML awal, API DOM awal, serta tokenizer, parser, selector, cascade, dan computed style CSS tahap awal.
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: parser HTML dan CSS, DOM, computed style, dan block layout tahap awal dengan keluaran teks.
 
 Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa dijelaskan di [docs/languages.md](docs/languages.md).
 
@@ -54,10 +54,11 @@ Peningkatan berikut berjalan bertahap dan tidak menghalangi Tahap 3:
 
 Hasil layout diuji sebagai teks di CI, tanpa layar.
 
-- [ ] Membuat layout tree dari DOM dan computed style (lewati `display: none`).
-- [ ] Mengimplementasikan block layout dan box model.
-- [ ] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML/CSS.
-- [ ] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap.
+- [x] Membuat layout tree dari DOM dan computed style (lewati `display: none`).
+- [x] Mengimplementasikan block layout dan box model dasar (tanpa border dan margin collapsing).
+- [x] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML.
+- [x] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap (ukuran huruf inline belum diperhitungkan).
+- [ ] Menambahkan margin collapsing, border, `text-align`, dan `inline-block`.
 
 ## Tahap 4 — Rendering
 
