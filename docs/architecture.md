@@ -14,7 +14,7 @@ Modul yang direncanakan:
 - **platform**: abstraksi sistem operasi, waktu, berkas, dan thread.
 - **net**: pemuatan resource dan kebijakan jaringan.
 - **html**: tokenizer dan tree builder HTML.
-- **dom**: struktur dokumen, node, traversal, dan event.
+- **dom**: struktur dokumen, node, traversal, mutasi, dan event.
 - **css**: tokenizer, parser, selector, cascade, dan computed style.
 - **layout**: layout tree dan perhitungan geometri.
 - **paint**: display list dan perintah gambar.
@@ -29,9 +29,17 @@ Kode tokenizer berada di `crates/engine-core/src/html/tokenizer.rs`. Tokenizer m
 
 Tree builder berada di `crates/engine-core/src/html/tree_builder.rs`, sedangkan model node berada di `crates/engine-core/src/dom.rs`.
 
-Tree builder mengubah token menjadi node DOM dan menyimpan relasi parent/children. Model DOM menggunakan arena: setiap node memiliki `NodeId`, sehingga relasi antar-node tidak bergantung pada pointer mentah. Atribut elemen disimpan sebagai peta nama-nilai.
+Model DOM menggunakan arena: setiap node memiliki `NodeId`, sehingga relasi antar-node tidak bergantung pada pointer mentah. Atribut elemen disimpan sebagai peta nama-nilai.
 
-Cakupan awal:
+API DOM yang tersedia saat ini:
+- membuat elemen, node teks, dan komentar;
+- menambahkan node dan memindahkan node dari parent sebelumnya;
+- melepas child tanpa menghapus node dari arena;
+- membaca, menetapkan, dan menghapus atribut;
+- mengambil gabungan teks dari node dan turunannya;
+- memeriksa batas hierarki agar node tidak menjadi turunannya sendiri.
+
+Cakupan parser awal:
 - node Document, Doctype, Element, Text, dan Comment;
 - penyusunan elemen bertingkat melalui stack elemen terbuka;
 - penanganan daftar elemen void umum;
@@ -41,7 +49,8 @@ Batasan yang diketahui:
 - belum menerapkan aturan insertion mode dan foster parenting HTML Living Standard;
 - belum ada implied end tags atau pemulihan markup rusak yang lengkap;
 - belum ada template contents, namespace SVG/MathML, atau decoding character reference;
-- belum ada API DOM mutasi/traversal publik yang lengkap.
+- API traversal masih minimal dan belum menyediakan iterator/pencarian elemen;
+- belum ada event DOM atau binding JavaScript.
 
 Karena itu, hasil tree builder belum dapat dianggap setara dengan parser HTML browser modern.
 
@@ -73,6 +82,6 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 
 ## Status saat ini
 
-Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
+Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dasar dan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
-Belum tersedia: parser HTML yang sesuai standar, API DOM lengkap, integrasi V8, parser CSS, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
+Belum tersedia: parser HTML yang sesuai standar, traversal DOM lengkap, event DOM, integrasi V8, parser CSS, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
