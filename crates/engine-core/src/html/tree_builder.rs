@@ -1,6 +1,6 @@
 //! Tree builder HTML tahap awal yang mengubah token menjadi DOM.
 
-use crate::dom::{Document, NodeId, NodeKind};
+use crate::dom::{Document, NodeKind};
 use crate::html::tokenizer::{Token, Tokenizer};
 
 /// Membuat DOM dari sumber HTML menggunakan tokenizer yang tersedia.
@@ -83,7 +83,7 @@ fn is_void_element(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dom::NodeKind;
+    use crate::dom::NodeId;
 
     fn element_name(document: &Document, id: NodeId) -> Option<&str> {
         match &document.node(id)?.kind {
