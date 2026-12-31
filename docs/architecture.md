@@ -108,6 +108,73 @@ Pada tahap paling awal, implementasi boleh menjalankan pekerjaan document thread
 
 Model ini adalah kontrak desain MVP. Implementasi thread, queue, compositor, dan isolasi proses akan dibuat pada tahap terkait dan harus memiliki tes concurrency/lifecycle sebelum dinyatakan tersedia.
 
+## Kontrak Rust/C++ dan kepemilikan memori
+
+Bagian ini menetapkan aturan boundary native untuk integrasi Rust dengan host C++/V8. Kontrak ini bersifat rancangan; header saat ini masih berupa stub dan belum mengimplementasikan API di bawah.
+
+### Prinsip ABI
+
+- Boundary lintas bahasa menggunakan C ABI (`extern "C"`) dengan tipe data yang representasinya stabil.
+- Jangan mengekspos tipe Rust seperti `String`, `Vec<T>`, trait object, enum Rust tanpa representasi ABI, atau reference Rust secara langsung ke C++.
+- Jangan mengekspos class C++ atau template C++ ke Rust.
+- Gunakan tipe primitif berukuran tetap, pointer opaque, dan pasangan pointer + panjang untuk buffer.
+- Semua fungsi publik memiliki kontrak nullability, ownership, lifetime, thread affinity, dan error yang terdokumentasi.
+- Perubahan ABI harus disengaja dan diberi versi sebelum API embedding publik dirilis.
+
+### Handle dan ownership
+
+- Objek engine yang dibuat Rust dimiliki Rust. C++ hanya menyimpan opaque handle dan tidak boleh membebaskan memori internal Rust secara langsung.
+- Setiap fungsi pembuatan objek harus memiliki fungsi penghancur pasangan yang dipanggil tepat satu kali oleh pemilik handle.
+- Handle yang sudah dihancurkan tidak boleh digunakan kembali; implementasi harus memvalidasi handle dan mengembalikan error bila tidak valid.
+- Pointer/buffer yang dipinjam dari Rust hanya valid selama durasi pemanggilan fungsi, kecuali API secara eksplisit menyatakan lifetime lain.
+- Jika data perlu bertahan setelah pemanggilan, penerima harus menyalin data atau menggunakan API ownership-transfer yang dirancang khusus.
+- Memori yang dialokasikan oleh satu sisi harus dibebaskan oleh sisi yang sama melalui fungsi pelepas yang disediakan sisi tersebut.
+- Jangan menyimpan pointer ke stack, slice sementara, atau buffer pinjaman setelah fungsi kembali.
+
+### Thread dan lifecycle
+
+- Setiap handle dokumen/JavaScript memiliki thread pemilik yang ditetapkan saat dibuat.
+- Fungsi yang mengakses state dokumen atau V8 harus dipanggil pada thread pemilik; pemanggilan dari thread lain harus ditolak atau dikirim melalui task queue.
+- Fungsi destroy harus mengikuti urutan shutdown yang ditentukan dan tidak boleh berjalan bersamaan dengan operasi lain pada handle yang sama.
+- C++ tidak boleh mengakses DOM melalui pointer internal; akses dilakukan melalui fungsi API yang tervalidasi.
+- Callback lintas boundary harus memiliki aturan thread, lifetime user-data, dan mekanisme unregister yang jelas.
+
+### Data, string, dan error
+
+- String lintas boundary direpresentasikan sebagai pointer byte UTF-8 dan panjang eksplisit; terminasi NUL tidak diasumsikan kecuali dinyatakan oleh fungsi.
+- Buffer keluaran harus menggunakan pola caller-provided buffer atau pasangan API allocate/release yang jelas.
+- Error dikembalikan sebagai kode integer/enum C yang stabil; jangan melempar exception C++ melewati boundary atau membiarkan panic Rust melewatinya.
+- Fungsi Rust yang dapat panic harus menangkap panic pada boundary (misalnya dengan `catch_unwind`) dan mengubahnya menjadi kode error; build produksi tidak boleh mengandalkan unwind lintas FFI.
+- Pesan error rinci disediakan melalui API terpisah dengan aturan ownership yang eksplisit; kode error tetap menjadi sumber keputusan program.
+
+### Bentuk API konseptual
+
+Nama dan signature berikut hanya ilustrasi kontrak, bukan deklarasi API yang sudah tersedia:
+
+```c
+typedef struct FzEngine FzEngine;
+typedef struct FzDocument FzDocument;
+
+typedef int32_t FzStatus;
+
+FzStatus fz_engine_create(FzEngine** out_engine);
+void fz_engine_destroy(FzEngine* engine);
+
+FzStatus fz_document_create(
+    FzEngine* engine,
+    const uint8_t* html_utf8,
+    size_t html_length,
+    FzDocument** out_document
+);
+void fz_document_destroy(FzDocument* document);
+```
+
+Handle bersifat opaque. Fungsi create mengisi output handle hanya jika berhasil; destroy menerima handle yang valid dan dipanggil oleh pemiliknya. Definisi status, validasi handle, serta dukungan concurrency akan ditetapkan saat implementasi FFI dimulai.
+
+### Batas yang belum diimplementasikan
+
+Saat ini `native/v8-host/include/frockzee/v8_host.h` hanya mendeklarasikan fungsi pemeriksaan stub dan implementasi C++ selalu mengembalikan nilai tidak tersedia. Belum ada binding Rust/C++, opaque engine/document handle, transfer buffer, atau lifecycle V8. Dokumen ini menetapkan aturan untuk implementasi mendatang, bukan menyatakan integrasi native sudah berfungsi.
+
 ## Pembagian komponen
 
 ### Rust — inti engine
