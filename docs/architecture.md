@@ -101,6 +101,25 @@ Batasan:
 
 Implementasi ini adalah subset awal dan bukan dukungan penuh CSS Selectors.
 
+### CSS cascade tahap awal
+
+Cascade dasar berada di `crates/engine-core/src/css/cascade.rs` dan tersedia melalui `css::cascade`.
+
+API utama `compute_style(document, element, stylesheets)` menggabungkan deklarasi dari qualified rule yang selector-nya cocok dengan elemen. Implementasi saat ini:
+- menghitung specificity dalam urutan ID, class/atribut, dan tipe;
+- memilih specificity tertinggi dari selector yang cocok dalam satu selector list;
+- memprioritaskan deklarasi `!important` di atas deklarasi normal;
+- memakai urutan deklarasi dan urutan stylesheet sebagai pemutus seri;
+- menyimpan nilai pemenang sebagai token CSS melalui `ComputedStyle`.
+
+Batasan:
+- hanya menangani stylesheet author yang diberikan secara eksplisit;
+- belum menangani origin cascade lengkap, inline style, layer, scope, inheritance, initial/inherit/unset, atau computed-value processing;
+- nilai properti belum divalidasi dan masih berupa token, sehingga hasilnya belum merupakan computed style final;
+- rule at-rule belum diproses sebagai stylesheet aktif.
+
+Ini adalah cascade awal untuk subset selector dan parser yang tersedia, bukan implementasi penuh algoritma cascade CSS.
+
 ### C++ — host JavaScript native
 
 C++ menjadi lapisan integrasi untuk V8. Lapisan ini kelak mengelola siklus hidup isolate/context dan binding native. Antarmuka lintas bahasa harus kecil dan terdokumentasi.
