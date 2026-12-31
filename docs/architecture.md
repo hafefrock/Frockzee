@@ -13,7 +13,7 @@ Frockzee tidak menggunakan Chromium, WebKit, atau Gecko sebagai engine rendering
 Modul yang direncanakan:
 - **platform**: abstraksi sistem operasi, waktu, berkas, dan thread.
 - **net**: pemuatan resource dan kebijakan jaringan.
-- **html**: tokenizer dan parser HTML.
+- **html**: tokenizer dan tree builder HTML.
 - **dom**: struktur dokumen, node, traversal, dan event.
 - **css**: tokenizer, parser, selector, cascade, dan computed style.
 - **layout**: layout tree dan perhitungan geometri.
@@ -23,15 +23,27 @@ Modul yang direncanakan:
 
 ### HTML tokenizer tahap awal
 
-Kode tokenizer berada di `crates/engine-core/src/html/tokenizer.rs`. Tokenizer saat ini mengenali doctype, tag awal, tag akhir, atribut, komentar, dan teks. Nama tag serta atribut dinormalisasi menjadi huruf kecil.
+Kode tokenizer berada di `crates/engine-core/src/html/tokenizer.rs`. Tokenizer mengenali doctype, tag awal, tag akhir, atribut, komentar, dan teks. Nama tag serta atribut dinormalisasi menjadi huruf kecil.
+
+### HTML tree builder dan DOM tahap awal
+
+Tree builder berada di `crates/engine-core/src/html/tree_builder.rs`, sedangkan model node berada di `crates/engine-core/src/dom.rs`.
+
+Tree builder mengubah token menjadi node DOM dan menyimpan relasi parent/children. Model DOM menggunakan arena: setiap node memiliki `NodeId`, sehingga relasi antar-node tidak bergantung pada pointer mentah. Atribut elemen disimpan sebagai peta nama-nilai.
+
+Cakupan awal:
+- node Document, Doctype, Element, Text, dan Comment;
+- penyusunan elemen bertingkat melalui stack elemen terbuka;
+- penanganan daftar elemen void umum;
+- penggabungan token teks berurutan pada parent yang sama.
 
 Batasan yang diketahui:
-- belum mengimplementasikan seluruh state machine HTML Living Standard;
-- belum melakukan decoding character reference/entity;
-- penanganan malformed markup masih dasar;
-- belum ada tree builder atau DOM.
+- belum menerapkan aturan insertion mode dan foster parenting HTML Living Standard;
+- belum ada implied end tags atau pemulihan markup rusak yang lengkap;
+- belum ada template contents, namespace SVG/MathML, atau decoding character reference;
+- belum ada API DOM mutasi/traversal publik yang lengkap.
 
-Jangan menganggapnya siap untuk memproses semua halaman web.
+Karena itu, hasil tree builder belum dapat dianggap setara dengan parser HTML browser modern.
 
 ### C++ — host JavaScript native
 
@@ -44,7 +56,7 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 ## Alur dokumen yang dituju
 
 1. Memuat resource melalui subsistem jaringan.
-2. Mem-parsing HTML menjadi token dan struktur DOM.
+2. Mem-parsing HTML menjadi token, lalu membangun struktur DOM.
 3. Mem-parsing CSS dan menghitung cascade/style.
 4. Membentuk layout tree dan menghitung geometri.
 5. Menghasilkan display list.
@@ -61,6 +73,6 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 
 ## Status saat ini
 
-Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
+Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
-Belum tersedia: parser HTML/tree builder, DOM, integrasi V8, parser CSS, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
+Belum tersedia: parser HTML yang sesuai standar, API DOM lengkap, integrasi V8, parser CSS, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
