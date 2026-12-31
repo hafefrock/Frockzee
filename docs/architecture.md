@@ -79,7 +79,7 @@ Batasan parser:
 - belum mengevaluasi nilai properti atau memeriksa validitas berdasarkan spesifikasi CSS;
 - isi blok at-rule masih dipertahankan sebagai token mentah, belum diparsing menjadi nested rule;
 - belum menangani seluruh aturan error recovery CSS Syntax dan CSSOM;
-- belum ada cascade, inheritance, computed style, atau layout.
+- belum ada inheritance, computed style final, atau layout. Cascade dasar sudah tersedia pada modul `css::cascade`.
 
 Implementasi ini merupakan parser subset awal, bukan parser CSS yang sepenuhnya sesuai standar.
 
@@ -96,8 +96,8 @@ Subset yang didukung meliputi selector tipe dan universal, ID, class, atribut pr
 
 Batasan:
 - belum mendukung pseudo-class/pseudo-element, sibling combinator, namespace, selector escape, maupun operator atribut selain equality;
-- belum menghitung specificity;
-- belum ada cascade, inheritance, computed style, atau integrasi selector dengan style engine.
+- specificity dihitung pada modul cascade dasar, tetapi belum mencakup seluruh aturan specificity CSS;
+- integrasi masih terbatas pada fungsi cascade dasar, belum menjadi style engine lengkap dengan inheritance dan computed-value processing.
 
 Implementasi ini adalah subset awal dan bukan dukungan penuh CSS Selectors.
 
@@ -148,6 +148,6 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 
 ## Status saat ini
 
-Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dan traversal dasar, tokenizer CSS tahap awal, parser CSS subset awal, selector parser dan matcher tahap awal dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
+Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dan traversal dasar, tokenizer CSS tahap awal, parser CSS subset awal, selector parser dan matcher tahap awal, cascade CSS dasar, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
-Belum tersedia: parser HTML yang sesuai standar, cascade, computed style, event DOM, integrasi V8, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
+Belum tersedia: parser HTML yang sesuai standar, pemuat resource/jaringan, inheritance dan computed style CSS final, event DOM, integrasi V8, layout, rendering, Web API, serta pengujian kompatibilitas web.
