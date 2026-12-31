@@ -1,14 +1,51 @@
 //! Block layout sederhana dengan keluaran teks.
 //!
-//! Batasan: margin belum collapsing, border dan `text-align` belum ada,
+//! Batasan: margin belum collapsing, border belum ada,
 //! `inline-block` diperlakukan seperti inline, dan setiap glyph selebar
 //! setengah ukuran huruf blok yang memuatnya.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use crate::css::computed::{Display, Length, LineHeight, Style};
+use crate::css::computed::{Color, Display, Length, LineHeight, Style, TextAlign};
 use crate::dom::{Document, NodeId, NodeKind};
+
+/// Informasi gambar milik sebuah kotak. Style elemen inline belum dibawa.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Paint {
+    pub background: Color,
+    pub color: Color,
+    pub font_size: f64,
+    pub line_height: f64,
+    pub bold: bool,
+    pub italic: bool,
+    pub align: TextAlign,
+    pub visible: bool,
+}
+
+impl Paint {
+    fn from_style(style: &Style) -> Self {
+        Self {
+            background: style.background_color,
+            color: style.color,
+            font_size: style.font_size,
+            line_height: match style.line_height {
+                LineHeight::Normal => style.font_size * 1.2,
+                LineHeight::Number(factor) => style.font_size * factor,
+                LineHeight::Px(value) => value,
+            },
+            bold: style.font_weight >= 600,
+            italic: style.italic,
+            align: style.text_align,
+            visible: style.visible,
+        }
+    }
+
+    /// Lebar satu glyph pada model huruf sederhana.
+    pub fn glyph_width(&self) -> f64 {
+        (self.font_size / 2.0).max(1.0)
+    }
+}
 
 /// Kotak blok. Posisi dan ukuran mencakup padding, tanpa margin.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,6 +56,7 @@ pub struct LayoutBox {
     pub width: f64,
     pub height: f64,
     pub lines: Vec<String>,
+    pub paint: Paint,
     pub children: Vec<LayoutBox>,
 }
 
@@ -51,8 +89,7 @@ struct Flow {
     x: f64,
     cursor: f64,
     width: f64,
-    glyph_width: f64,
-    line_height: f64,
+    paint: Paint,
     /// Teks inline yang belum dipecah; `\n` menandai `<br>`.
     text: String,
     children: Vec<LayoutBox>,
@@ -62,11 +99,11 @@ impl Flow {
     /// Memecah teks inline tertunda menjadi kotak anonim.
     fn flush(&mut self) {
         let text = std::mem::take(&mut self.text);
-        let lines = wrap(&text, (self.width / self.glyph_width) as usize);
+        let lines = wrap(&text, (self.width / self.paint.glyph_width()) as usize);
         if lines.is_empty() {
             return;
         }
-        let height = lines.len() as f64 * self.line_height;
+        let height = lines.len() as f64 * self.paint.line_height;
         self.children.push(LayoutBox {
             name: "#text".into(),
             x: self.x,
@@ -74,6 +111,10 @@ impl Flow {
             width: self.width,
             height,
             lines,
+            paint: Paint {
+                background: Color::TRANSPARENT,
+                ..self.paint
+            },
             children: Vec::new(),
         });
         self.cursor += height;
@@ -115,12 +156,7 @@ impl Context<'_> {
             x: x + pad_left,
             cursor: y + pad_top,
             width: content_width,
-            glyph_width: (style.font_size / 2.0).max(1.0),
-            line_height: match style.line_height {
-                LineHeight::Normal => style.font_size * 1.2,
-                LineHeight::Number(factor) => style.font_size * factor,
-                LineHeight::Px(value) => value,
-            },
+            paint: Paint::from_style(style),
             text: String::new(),
             children: Vec::new(),
         };
@@ -143,6 +179,7 @@ impl Context<'_> {
             width: pad_left + content_width + pad_right,
             height,
             lines: Vec::new(),
+            paint: Paint::from_style(style),
             children: flow.children,
         };
         (layout, margin_top + height + margin_bottom)

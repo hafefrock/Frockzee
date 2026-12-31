@@ -2,14 +2,19 @@
 
 Setiap bahasa dipakai di bagian yang menjadi kekuatannya. Dokumen ini adalah rancangan; yang sudah diimplementasikan baru inti Rust dan stub C++.
 
-| Bahasa | Tugas | Alasan | Status |
-|---|---|---|---|
-| Rust | parser, DOM, CSS, layout, display list, jaringan | keamanan memori untuk konten tidak tepercaya | dipakai |
-| C++ | integrasi V8; Skia jika diperlukan | pustaka tersebut ditulis dalam C++ | stub V8 |
-| WGSL | shader GPU lewat `wgpu` | rendering GPU dari Rust | direncanakan |
-| Python | alat tes, pembuat kode, benchmark | cepat ditulis dan tidak ikut ke dalam engine | opsional |
+| Bahasa | Tugas | Status |
+|---|---|---|
+| Rust | inti engine: parser, DOM, CSS, layout, display list, jaringan | dipakai |
+| C++ | integrasi V8; Skia jika diperlukan | stub V8 |
+| C | hanya bentuk antarmuka (C ABI) agar bahasa lain dapat memakai engine | direncanakan |
+| WGSL | shader GPU lewat `wgpu` | direncanakan |
+| JavaScript | dijalankan oleh engine untuk halaman web | direncanakan |
+| TypeScript | tes dan halaman contoh, dikompilasi ke JavaScript | opsional |
+| Python | alat tes, pembuat kode, benchmark | opsional |
+| Swift | aplikasi pembungkus iOS/macOS | hanya jika versi itu dibuat |
+| Kotlin | aplikasi pembungkus Android | hanya jika versi itu dibuat |
 
-JavaScript adalah bahasa yang dijalankan engine, bukan bahasa pembangun inti. Kotlin baru dipertimbangkan jika kelak dibuat aplikasi Android pembungkus. Assembly, Zig, dan Go tidak direncanakan.
+Aplikasi pembungkus memanggil engine lewat C ABI, sehingga logika engine tidak ditulis ulang per platform. Assembly, Zig, dan Go tidak direncanakan.
 
 ## Aturan
 

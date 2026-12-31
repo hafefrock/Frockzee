@@ -1,6 +1,6 @@
 # Roadmap Frockzee
 
-Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: parser HTML dan CSS, DOM, computed style, dan block layout tahap awal dengan keluaran teks.
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: parser HTML dan CSS, DOM, computed style, block layout, display list, dan keluaran SVG tahap awal.
 
 Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa dijelaskan di [docs/languages.md](docs/languages.md).
 
@@ -12,8 +12,8 @@ Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa 
 - [x] Menulis dokumen arsitektur awal.
 - [x] Menyiapkan CI untuk pemeriksaan dan pengujian Rust.
 - [x] Menetapkan kebijakan versi, kontribusi, dan pelaporan bug (tersedia di VERSIONING.md, CONTRIBUTING.md, dan template issue bug report).
-- [ ] Menambahkan `.gitignore` dan meng-commit `Cargo.lock` agar build dapat diulang.
-- [ ] Menetapkan versi Rust minimum (`rust-version`).
+- [x] Menambahkan `.gitignore` dan meng-commit `Cargo.lock` agar build dapat diulang.
+- [x] Menetapkan versi Rust minimum (`rust-version`).
 
 ## Tahap 1 — Kontrak arsitektur
 
@@ -58,11 +58,13 @@ Hasil layout diuji sebagai teks di CI, tanpa layar.
 - [x] Mengimplementasikan block layout dan box model dasar (tanpa border dan margin collapsing).
 - [x] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML.
 - [x] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap (ukuran huruf inline belum diperhitungkan).
-- [ ] Menambahkan margin collapsing, border, `text-align`, dan `inline-block`.
+- [x] Menambahkan `text-align` (left, center, right).
+- [ ] Menambahkan margin collapsing, border, dan `inline-block`.
 
 ## Tahap 4 — Rendering
 
-- [ ] Membuat display list yang netral terhadap platform.
+- [x] Membuat display list yang netral terhadap platform.
+- [x] Menambahkan keluaran SVG untuk melihat hasil render.
 - [ ] Menambahkan backend grafis awal dengan `wgpu` dan WGSL.
 - [ ] Menambahkan teks, font, dan pengukuran glyph.
 - [ ] Mengevaluasi kebutuhan Skia (C++) untuk teks dan gambar 2D.
