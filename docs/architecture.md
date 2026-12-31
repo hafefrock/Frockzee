@@ -319,7 +319,9 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 
 Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, tree builder HTML sederhana, model DOM berbasis arena dengan API mutasi dan traversal dasar, tokenizer CSS tahap awal, parser CSS subset awal, selector parser dan matcher tahap awal, cascade CSS dasar, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
-Belum tersedia: parser HTML yang sesuai standar, pemuat resource/jaringan, inheritance dan computed style CSS final, event DOM, integrasi V8, layout, rendering, Web API, serta pengujian kompatibilitas web.
+Tersedia: pemuat resource dasar untuk URL `data:` melalui modul `net`; transport HTTP(S) dan akses berkas lokal belum tersedia.
+
+Belum tersedia: parser HTML yang sesuai standar, pemuat resource/jaringan HTTP(S), inheritance dan computed style CSS final, event DOM, integrasi V8, layout, rendering, Web API, serta pengujian kompatibilitas web.
 
 ## Sistem error, logging, dan tracing
 
