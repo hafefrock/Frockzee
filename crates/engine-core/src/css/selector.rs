@@ -202,9 +202,7 @@ impl SelectorParser {
                 return Err("Combinator selector tidak didukung atau tidak valid".into());
             };
 
-            if self.position >= self.tokens.len()
-                || matches!(self.peek(), Some(Token::Comma))
-            {
+            if self.position >= self.tokens.len() || matches!(self.peek(), Some(Token::Comma)) {
                 return Err("Selector tidak boleh berakhir dengan combinator".into());
             }
             combinators.push(combinator);
@@ -375,7 +373,10 @@ mod tests {
             ".content > #intro",
         ] {
             let selector = parse_selector_list(query).unwrap();
-            assert!(matches_selector_list(&document, paragraph, &selector), "{query}");
+            assert!(
+                matches_selector_list(&document, paragraph, &selector),
+                "{query}"
+            );
         }
         let selector = parse_selector_list("main > p").unwrap();
         assert!(!matches_selector_list(&document, paragraph, &selector));
