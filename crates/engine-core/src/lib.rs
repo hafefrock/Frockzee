@@ -1,5 +1,6 @@
 //! Fondasi inti Frockzee.
 
+pub mod dom;
 pub mod html;
 
 pub const ENGINE_NAME: &str = "Frockzee";
