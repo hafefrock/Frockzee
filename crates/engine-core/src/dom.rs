@@ -9,7 +9,9 @@ pub type NodeId = usize;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NodeKind {
     Document,
-    Doctype {\n        name: String,\n    },
+    Doctype {
+        name: String,
+    },
     Element {
         name: String,
         attributes: BTreeMap<String, String>,
