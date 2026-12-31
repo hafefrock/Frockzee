@@ -349,11 +349,15 @@ mod tests {
         document.append_node(nested, second).unwrap();
 
         assert_eq!(
-            document.get_elements_by_tag_name(document.root(), "P").unwrap(),
+            document
+                .get_elements_by_tag_name(document.root(), "P")
+                .unwrap(),
             vec![first, second]
         );
         assert_eq!(
-            document.get_elements_by_tag_name(section, "section").unwrap(),
+            document
+                .get_elements_by_tag_name(section, "section")
+                .unwrap(),
             vec![section]
         );
     }
@@ -375,7 +379,10 @@ mod tests {
             document.get_element_by_id(section, "intro").unwrap(),
             Some(target)
         );
-        assert_eq!(document.get_element_by_id(section, "outside").unwrap(), None);
+        assert_eq!(
+            document.get_element_by_id(section, "outside").unwrap(),
+            None
+        );
     }
 
     #[test]
