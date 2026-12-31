@@ -1,11 +1,12 @@
 //! CSS cascade dasar untuk menggabungkan deklarasi stylesheet pada elemen DOM.
 //!
 //! Cakupan saat ini: author stylesheets, specificity selector, !important,
-//! dan urutan sumber. Origin cascade lengkap, inline style, inheritance,
-//! validasi nilai properti, serta computed-value processing belum tersedia.
+//! dan urutan sumber. Origin cascade lengkap dan inline style belum tersedia;
+//! inheritance serta computed value ada di modul `computed`.
 
 use std::collections::BTreeMap;
 
+use super::computed::is_valid_declaration;
 use super::parser::{Rule, Stylesheet};
 use super::selector::{matches_selector, parse_selector_tokens, ComplexSelector, SelectorList};
 use super::tokenizer::Token;
@@ -103,6 +104,9 @@ pub fn compute_style(
 
                 let (value, important) = strip_important(&declaration.value);
                 let property = declaration.name.to_ascii_lowercase();
+                if !is_valid_declaration(&property, &value) {
+                    continue;
+                }
                 let candidate = Candidate {
                     value,
                     important,

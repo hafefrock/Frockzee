@@ -1,6 +1,6 @@
 # Roadmap Frockzee
 
-Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: fondasi repositori, tokenizer dan tree builder HTML awal, API DOM awal, serta tokenizer, parser, dan selector CSS tahap awal.
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: fondasi repositori, tokenizer dan tree builder HTML awal, API DOM awal, serta tokenizer, parser, selector, cascade, dan computed style CSS tahap awal.
 
 ## Tahap 0 — Fondasi repositori
 
@@ -36,19 +36,27 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Membuat parser selector CSS tahap awal (tipe, universal, ID, class, atribut presence/equality, descendant, dan child).
 - [x] Membuat pencocok selector CSS terhadap DOM untuk subset yang didukung.
 - [x] Membuat cascade CSS dasar: selector yang cocok, specificity, `!important`, dan urutan sumber.
-- [ ] Mengembangkan inheritance, validasi nilai properti, dan computed style sesuai spesifikasi.
+- [x] Membuat inheritance, validasi nilai, dan computed style untuk subset properti longhand.
+- [ ] Menambahkan shorthand (`margin`, `padding`) dan atribut `style`.
+- [ ] Memperluas properti, satuan, dan nilai warna sesuai spesifikasi.
 - [ ] Menambahkan pengujian berbasis corpus standar HTML dan CSS.
 
 ## Tahap 3 — Layout dan rendering
 
-- [ ] Membuat layout tree.
-- [ ] Mengimplementasikan normal flow dan box model.
+Target tahap ini dicapai bertahap; hasil layout diuji sebagai teks dulu, sebelum ada backend grafis.
+
+- [ ] Membuat layout tree dari DOM dan computed style (lewati `display: none`).
+- [ ] Mengimplementasikan block layout dan box model.
+- [ ] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML/CSS.
+- [ ] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap.
 - [ ] Menambahkan teks, font, dan pengukuran glyph.
 - [ ] Membuat display list.
 - [ ] Menambahkan backend grafis awal.
 - [ ] Menambahkan compositing dan invalidasi frame.
 
 ## Tahap 4 — JavaScript dan Web API
+
+Dimulai setelah halaman statis sederhana dapat dirender.
 
 - [ ] Menentukan versi dan metode build V8.
 - [ ] Mengintegrasikan V8 ke host C++.
@@ -72,6 +80,11 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [ ] Menyiapkan pengujian performa dan regresi.
 - [ ] Mendokumentasikan fitur yang didukung dan batasannya.
 - [ ] Menyiapkan rilis awal engine.
+
+## Kebersihan repositori
+
+- [ ] Menambahkan `.gitignore` dan meng-commit `Cargo.lock` agar build dapat diulang.
+- [ ] Menetapkan versi Rust minimum (`rust-version`).
 
 ## Prinsip prioritas
 
