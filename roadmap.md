@@ -2,6 +2,8 @@
 
 Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: fondasi repositori, tokenizer dan tree builder HTML awal, API DOM awal, serta tokenizer, parser, selector, cascade, dan computed style CSS tahap awal.
 
+Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa dijelaskan di [docs/languages.md](docs/languages.md).
+
 ## Tahap 0 — Fondasi repositori
 
 - [x] Menetapkan nama proyek Frockzee.
@@ -10,6 +12,8 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Menulis dokumen arsitektur awal.
 - [x] Menyiapkan CI untuk pemeriksaan dan pengujian Rust.
 - [x] Menetapkan kebijakan versi, kontribusi, dan pelaporan bug (tersedia di VERSIONING.md, CONTRIBUTING.md, dan template issue bug report).
+- [ ] Menambahkan `.gitignore` dan meng-commit `Cargo.lock` agar build dapat diulang.
+- [ ] Menetapkan versi Rust minimum (`rust-version`).
 
 ## Tahap 1 — Kontrak arsitektur
 
@@ -18,6 +22,7 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Menetapkan kontrak Rust/C++ dan aturan kepemilikan memori (kontrak ABI dan ownership didokumentasikan; implementasi FFI belum dimulai).
 - [x] Menetapkan sistem error, logging, dan tracing (kontrak error bertipe, logging terstruktur, tracing lintas subsistem, dan batas privasi didokumentasikan; implementasi belum dimulai).
 - [x] Menyusun threat model dan batas keamanan (aset, batas kepercayaan, ancaman, mitigasi, dan batas keamanan MVP didokumentasikan; mitigasi belum diimplementasikan).
+- [x] Menetapkan pembagian bahasa dan aturan penambahannya.
 
 ## Tahap 2 — Fondasi dokumen
 
@@ -29,7 +34,6 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Menambahkan pembuatan node, append, pemindahan node, dan remove.
 - [x] Menambahkan API atribut dan pengambilan text content.
 - [x] Menambahkan API traversal parent/children, first/last child, serta pencarian elemen berdasarkan tag dan id.
-- [ ] Meningkatkan tree builder menuju aturan HTML Living Standard.
 - [x] Menambahkan decoding character reference/entity (bernama dan numerik; parse error belum dilaporkan).
 - [x] Membuat tokenizer CSS tahap awal (cakupan subset, belum seluruh CSS Syntax Level 3).
 - [x] Membuat parser CSS tahap awal untuk qualified rules, declarations, dan at-rules umum.
@@ -37,24 +41,33 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Membuat pencocok selector CSS terhadap DOM untuk subset yang didukung.
 - [x] Membuat cascade CSS dasar: selector yang cocok, specificity, `!important`, dan urutan sumber.
 - [x] Membuat inheritance, validasi nilai, dan computed style untuk subset properti longhand.
-- [ ] Menambahkan shorthand (`margin`, `padding`) dan atribut `style`.
+- [ ] Menambahkan shorthand (`margin`, `padding`).
+- [ ] Memproses elemen `<style>` dan atribut `style`.
+
+Peningkatan berikut berjalan bertahap dan tidak menghalangi Tahap 3:
+
+- [ ] Meningkatkan tree builder menuju aturan HTML Living Standard.
 - [ ] Memperluas properti, satuan, dan nilai warna sesuai spesifikasi.
-- [ ] Menambahkan pengujian berbasis corpus standar HTML dan CSS.
+- [ ] Menambahkan pengujian berbasis corpus standar HTML dan CSS (alat bantu boleh memakai Python).
 
-## Tahap 3 — Layout dan rendering
+## Tahap 3 — Layout (keluaran teks)
 
-Target tahap ini dicapai bertahap; hasil layout diuji sebagai teks dulu, sebelum ada backend grafis.
+Hasil layout diuji sebagai teks di CI, tanpa layar.
 
 - [ ] Membuat layout tree dari DOM dan computed style (lewati `display: none`).
 - [ ] Mengimplementasikan block layout dan box model.
 - [ ] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML/CSS.
 - [ ] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap.
+
+## Tahap 4 — Rendering
+
+- [ ] Membuat display list yang netral terhadap platform.
+- [ ] Menambahkan backend grafis awal dengan `wgpu` dan WGSL.
 - [ ] Menambahkan teks, font, dan pengukuran glyph.
-- [ ] Membuat display list.
-- [ ] Menambahkan backend grafis awal.
+- [ ] Mengevaluasi kebutuhan Skia (C++) untuk teks dan gambar 2D.
 - [ ] Menambahkan compositing dan invalidasi frame.
 
-## Tahap 4 — JavaScript dan Web API
+## Tahap 5 — JavaScript dan Web API
 
 Dimulai setelah halaman statis sederhana dapat dirender.
 
@@ -65,15 +78,14 @@ Dimulai setelah halaman statis sederhana dapat dirender.
 - [ ] Mengimplementasikan event loop dan task queue.
 - [ ] Menambahkan Web API secara bertahap.
 
-## Tahap 5 — Keamanan dan kompatibilitas
+## Tahap 6 — Keamanan dan kompatibilitas
 
 - [ ] Menerapkan origin dan kebijakan keamanan dokumen.
 - [ ] Menetapkan batas akses jaringan dan resource.
-- [ ] Menambahkan pengujian parser berbasis corpus.
 - [ ] Menguji kompatibilitas HTML, CSS, dan JavaScript.
 - [ ] Menambahkan penanganan crash dan diagnostik.
 
-## Tahap 6 — Kesiapan engine
+## Tahap 7 — Kesiapan engine
 
 - [ ] Menetapkan API embedding publik.
 - [ ] Menyediakan contoh aplikasi host minimal.
@@ -81,15 +93,10 @@ Dimulai setelah halaman statis sederhana dapat dirender.
 - [ ] Mendokumentasikan fitur yang didukung dan batasannya.
 - [ ] Menyiapkan rilis awal engine.
 
-## Kebersihan repositori
-
-- [ ] Menambahkan `.gitignore` dan meng-commit `Cargo.lock` agar build dapat diulang.
-- [ ] Menetapkan versi Rust minimum (`rust-version`).
-
 ## Prinsip prioritas
 
 1. Kebenaran dan keamanan sebelum optimasi.
 2. Implementasi bertahap dengan tes untuk setiap subsistem.
-3. Interoperabilitas Rust/C++ harus eksplisit.
+3. Interoperabilitas antarbahasa harus eksplisit.
 4. V8 digunakan sebagai engine JavaScript eksternal; Frockzee membangun host dan Web API-nya.
 5. Jangan menyatakan dukungan standar web sebelum ada pengujian yang membuktikannya.
