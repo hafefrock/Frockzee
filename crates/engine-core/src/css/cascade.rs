@@ -53,7 +53,9 @@ pub struct ComputedStyle {
 impl ComputedStyle {
     /// Mengambil token nilai properti setelah cascade.
     pub fn get(&self, property: &str) -> Option<&[Token]> {
-        self.properties.get(&property.to_ascii_lowercase()).map(Vec::as_slice)
+        self.properties
+            .get(&property.to_ascii_lowercase())
+            .map(Vec::as_slice)
     }
 
     /// Mengembalikan seluruh properti hasil cascade.
@@ -141,8 +143,11 @@ fn matching_specificity(
 }
 
 fn outranks(candidate: &Candidate, current: &Candidate) -> bool {
-    (candidate.important, candidate.specificity, candidate.source_order)
-        > (current.important, current.specificity, current.source_order)
+    (
+        candidate.important,
+        candidate.specificity,
+        candidate.source_order,
+    ) > (current.important, current.specificity, current.source_order)
 }
 
 fn strip_important(tokens: &[Token]) -> (Vec<Token>, bool) {
@@ -191,10 +196,7 @@ mod tests {
         let sheet = parse_stylesheet(".lead { color: red } .highlighted { color: blue }");
         let style = compute_style(&document, element, &[sheet]);
 
-        assert_eq!(
-            value(&style, "color"),
-            vec![Token::Ident("blue".into())]
-        );
+        assert_eq!(value(&style, "color"), vec![Token::Ident("blue".into())]);
     }
 
     #[test]
@@ -209,9 +211,7 @@ mod tests {
     #[test]
     fn important_declaration_wins_over_non_important_declaration() {
         let (document, element) = fixture();
-        let sheet = parse_stylesheet(
-            "#intro { color: red !important } p { color: blue }",
-        );
+        let sheet = parse_stylesheet("#intro { color: red !important } p { color: blue }");
         let style = compute_style(&document, element, &[sheet]);
 
         assert_eq!(value(&style, "color"), vec![Token::Ident("red".into())]);
@@ -229,9 +229,7 @@ mod tests {
     #[test]
     fn combines_properties_and_ignores_non_matching_rules() {
         let (document, element) = fixture();
-        let sheet = parse_stylesheet(
-            "span { display: none } p { color: green; display: block }",
-        );
+        let sheet = parse_stylesheet("span { display: none } p { color: green; display: block }");
         let style = compute_style(&document, element, &[sheet]);
 
         assert_eq!(value(&style, "color"), vec![Token::Ident("green".into())]);
