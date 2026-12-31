@@ -1,0 +1,71 @@
+# Roadmap Frockzee
+
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status awal: fondasi repositori.
+
+## Tahap 0 — Fondasi repositori
+
+- [x] Menetapkan nama proyek Frockzee.
+- [x] Menyiapkan workspace Rust.
+- [x] Menyiapkan direktori host native C++.
+- [x] Menulis dokumen arsitektur awal.
+- [ ] Menyiapkan CI untuk build dan test Rust/C++.
+- [ ] Menetapkan kebijakan versi, kontribusi, dan pelaporan bug.
+
+## Tahap 1 — Kontrak arsitektur
+
+- [ ] Menetapkan batas modul dan tanggung jawab subsistem.
+- [ ] Menetapkan model proses dan thread.
+- [ ] Menetapkan kontrak Rust/C++ dan aturan kepemilikan memori.
+- [ ] Menetapkan sistem error, logging, dan tracing.
+- [ ] Menyusun threat model dan batas keamanan.
+
+## Tahap 2 — Fondasi dokumen
+
+- [ ] Membuat pemuat resource dasar.
+- [ ] Membuat tokenizer dan parser HTML.
+- [ ] Membuat model DOM dan operasi node.
+- [ ] Membuat tokenizer dan parser CSS.
+- [ ] Membuat selector, cascade, dan computed style.
+- [ ] Menambahkan pengujian unit untuk parser dan DOM.
+
+## Tahap 3 — Layout dan rendering
+
+- [ ] Membuat layout tree.
+- [ ] Mengimplementasikan normal flow dan box model.
+- [ ] Menambahkan teks, font, dan pengukuran glyph.
+- [ ] Membuat display list.
+- [ ] Menambahkan backend grafis awal.
+- [ ] Menambahkan compositing dan invalidasi frame.
+
+## Tahap 4 — JavaScript dan Web API
+
+- [ ] Menentukan versi dan metode build V8.
+- [ ] Mengintegrasikan V8 ke host C++.
+- [ ] Menetapkan siklus hidup isolate dan context.
+- [ ] Membuat binding JavaScript ke DOM.
+- [ ] Mengimplementasikan event loop dan task queue.
+- [ ] Menambahkan Web API secara bertahap.
+
+## Tahap 5 — Keamanan dan kompatibilitas
+
+- [ ] Menerapkan origin dan kebijakan keamanan dokumen.
+- [ ] Menetapkan batas akses jaringan dan resource.
+- [ ] Menambahkan pengujian parser berbasis corpus.
+- [ ] Menguji kompatibilitas HTML, CSS, dan JavaScript.
+- [ ] Menambahkan penanganan crash dan diagnostik.
+
+## Tahap 6 — Kesiapan engine
+
+- [ ] Menetapkan API embedding publik.
+- [ ] Menyediakan contoh aplikasi host minimal.
+- [ ] Menyiapkan pengujian performa dan regresi.
+- [ ] Mendokumentasikan fitur yang didukung dan batasannya.
+- [ ] Menyiapkan rilis awal engine.
+
+## Prinsip prioritas
+
+1. Kebenaran dan keamanan sebelum optimasi.
+2. Implementasi bertahap dengan tes untuk setiap subsistem.
+3. Interoperabilitas Rust/C++ harus eksplisit.
+4. V8 digunakan sebagai engine JavaScript eksternal; Frockzee membangun host dan Web API-nya.
+5. Jangan menyatakan dukungan standar web sebelum ada pengujian yang membuktikannya.
