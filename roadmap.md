@@ -21,7 +21,7 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 
 ## Tahap 2 — Fondasi dokumen
 
-- [ ] Membuat pemuat resource dasar.
+- [x] Membuat pemuat resource dasar (abstraksi request/response dan pemuat `data:` dengan batas ukuran; HTTP(S) dan berkas lokal belum didukung).
 - [x] Membuat tokenizer HTML tahap awal (belum sesuai seluruh HTML Living Standard).
 - [x] Membuat tree builder HTML tahap awal.
 - [x] Membuat model DOM berbasis arena node.
