@@ -361,3 +361,64 @@ Bagian ini menetapkan kontrak diagnostik engine. Kontrak ini menjadi pedoman imp
 - Tetapkan kode status C ABI dan pemetaan error saat API FFI nyata dirancang, bukan dengan mengekspos representasi internal Rust.
 - Setiap penambahan error/log/trace penting harus disertai tes untuk klasifikasi error dan memastikan data sensitif tidak bocor.
 - Dokumentasi ini belum menambahkan dependency, logger global, subscriber, exporter, atau API diagnostik publik. Implementasi tersebut dilakukan pada tahap implementasi yang relevan.
+
+## Threat model dan batas keamanan
+
+Bagian ini mendefinisikan aset, batas kepercayaan, ancaman utama, dan mitigasi yang harus dipertimbangkan selama implementasi. Ini adalah analisis desain, bukan bukti bahwa mitigasi keamanan sudah tersedia.
+
+### Tujuan keamanan
+
+Frockzee harus dirancang untuk memproses dokumen dan resource web yang tidak tepercaya tanpa membiarkan konten tersebut mengambil alih state internal engine, aplikasi host, atau resource di luar izin yang diberikan. Sasaran utamanya:
+
+- menjaga integritas proses host dan state engine;
+- menjaga kerahasiaan data host dan data dokumen dari origin yang tidak berhak;
+- menjaga ketersediaan melalui batas resource dan pembatalan pekerjaan;
+- memastikan batas Rust/C++ dan akses lintas thread memiliki validasi serta ownership yang jelas;
+- membuat kegagalan dapat didiagnosis tanpa membocorkan data sensitif.
+
+### Aset yang dilindungi
+
+- Memori dan state proses aplikasi host yang memuat Frockzee.
+- DOM, style, runtime JavaScript, dan data setiap dokumen.
+- Data aplikasi host, berkas lokal, kredensial, cookie, dan informasi autentikasi.
+- Koneksi jaringan, respons resource, cache, serta metadata origin.
+- Handle opaque, buffer, callback, dan resource yang melintasi boundary Rust/C++.
+- Thread, queue, dan resource komputasi yang memengaruhi ketersediaan engine.
+
+### Batas kepercayaan
+
+1. **Konten web ke engine:** HTML, CSS, JavaScript, URL, header, dan respons jaringan dianggap tidak tepercaya, termasuk konten yang tampak valid.
+2. **Engine ke host:** aplikasi host merupakan pemanggil API embedding. Input API host tetap harus divalidasi; engine tidak boleh mengasumsikan semua parameter valid.
+3. **Rust ke C++/V8:** boundary native adalah batas sensitif. Pointer, panjang buffer, handle, callback, lifetime, dan thread affinity harus diverifikasi.
+4. **Antar-origin:** dokumen dari origin berbeda tidak boleh memperoleh akses silang hanya karena berada dalam proses atau instance engine yang sama.
+5. **Antar-thread:** pesan lintas thread harus membawa data yang dimiliki dengan jelas; DOM mutable tidak boleh dibagikan bebas.
+6. **Engine ke OS/jaringan:** akses berkas, jaringan, dan resource platform harus melewati kebijakan eksplisit, bukan akses tanpa batas.
+
+### Ancaman dan mitigasi yang direncanakan
+
+| Ancaman | Dampak potensial | Mitigasi yang harus dirancang |
+|---|---|---|
+| Input HTML/CSS rusak atau sangat besar | Crash, konsumsi memori/CPU berlebihan | Parser defensif, batas ukuran/kedalaman, pemulihan error, fuzzing |
+| JavaScript tidak tepercaya | Akses data tanpa izin atau penggunaan resource berlebihan | Integrasi V8 yang dikonfigurasi aman, kebijakan Web API, batas waktu dan resource; isolate bukan pengganti sandbox proses |
+| Akses lintas-origin | Kebocoran data antar dokumen | Model origin, same-origin policy, validasi setiap API yang membaca resource lintas-origin |
+| URL atau redirect berbahaya | Akses ke jaringan/berkas yang tidak diizinkan | Validasi skema dan tujuan, kebijakan redirect, pembatasan akses jaringan dan resource lokal |
+| Bug pointer atau lifetime pada FFI | Use-after-free, korupsi memori, crash | Opaque handle tervalidasi, ownership eksplisit, pasangan create/destroy, validasi null dan panjang, tidak melewatkan panic/exception |
+| Race condition antar-thread | Korupsi state atau hasil tidak deterministik | Single-owner DOM, message passing, queue terbatas, lifecycle dan shutdown terurut |
+| Konsumsi resource tanpa batas | Denial of service terhadap host | Batas ukuran dokumen/resource, jumlah task, waktu kerja, memori, dan kebijakan pembatalan |
+| Log berisi data sensitif | Kebocoran kredensial atau isi dokumen | Redaksi, allowlist field diagnostik, tidak mencatat rahasia secara default |
+| Dependency atau build yang disusupi | Kode berbahaya masuk ke engine | Dependency minimal, versi terkunci, audit dan pembaruan dependency, pemeriksaan CI |
+
+Mitigasi pada tabel adalah persyaratan desain yang perlu diterapkan dan diuji pada tahap implementasi terkait. Tabel ini tidak menyatakan semua ancaman telah ditangani.
+
+### Batas keamanan MVP
+
+- MVP berjalan di dalam proses aplikasi host. Konten web yang diproses belum memiliki isolasi proses atau sandbox OS tersendiri.
+- V8 isolate/context memisahkan konteks eksekusi JavaScript, tetapi tidak boleh diperlakukan sebagai batas keamanan proses yang cukup untuk melindungi host dari bug native atau eksploitasi runtime.
+- Model origin, same-origin policy, CORS, CSP, cookie policy, dan izin API web belum tersedia hanya karena threat model ini ditulis.
+- Pemuat resource dan kebijakan akses jaringan/berkas belum diimplementasikan.
+- Batas resource, fuzzing, dan hardening parser harus ditambahkan sebelum engine digunakan untuk memproses konten tidak tepercaya dalam skenario produksi.
+- Aplikasi host bertanggung jawab menentukan batas proses, izin OS, dan pembatasan lingkungan sampai isolasi tingkat engine dirancang serta diimplementasikan.
+
+### Kriteria sebelum menyatakan aman
+
+Fitur keamanan hanya boleh dinyatakan tersedia setelah implementasi dan pengujian yang sesuai. Minimal, perubahan terkait harus memiliki pengujian negatif untuk input tidak valid, pemeriksaan batas ukuran dan lifetime, pengujian isolasi origin jika relevan, serta pengujian lintas thread/FFI jika menyentuh boundary tersebut. Klaim keamanan harus menyebutkan cakupan dan batas yang benar-benar diuji.
