@@ -58,4 +58,4 @@ cargo run -p frockzee-engine-core
 4. Ukur performa sebelum optimasi khusus.
 5. Catat kompatibilitas web melalui pengujian bertahap.
 
-Lihat [roadmap.md](roadmap.md) dan [docs/architecture.md](docs/architecture.md).
+Lihat [roadmap.md](roadmap.md), [docs/architecture.md](docs/architecture.md), [kebijakan versi](VERSIONING.md), dan [panduan kontribusi](CONTRIBUTING.md). Bug dapat dilaporkan melalui GitHub Issues dengan template **Laporan Bug**.
