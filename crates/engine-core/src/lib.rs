@@ -1,5 +1,7 @@
 //! Fondasi inti Frockzee.
 
+pub mod html;
+
 pub const ENGINE_NAME: &str = "Frockzee";
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
