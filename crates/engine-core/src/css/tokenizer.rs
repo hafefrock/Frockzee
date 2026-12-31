@@ -11,8 +11,14 @@ pub enum Token {
     AtKeyword(String),
     Hash(String),
     String(String),
-    Number { repr: String, value: f64 },
-    Percentage { repr: String, value: f64 },
+    Number {
+        repr: String,
+        value: f64,
+    },
+    Percentage {
+        repr: String,
+        value: f64,
+    },
     Dimension {
         repr: String,
         value: f64,
@@ -209,9 +215,7 @@ impl Tokenizer {
 
         self.consume_while(|ch| ch.is_ascii_digit());
 
-        if self.peek(0) == Some('.')
-            && self.peek(1).is_some_and(|ch| ch.is_ascii_digit())
-        {
+        if self.peek(0) == Some('.') && self.peek(1).is_some_and(|ch| ch.is_ascii_digit()) {
             self.advance();
             self.consume_while(|ch| ch.is_ascii_digit());
         }
@@ -252,7 +256,9 @@ impl Tokenizer {
 }
 
 fn is_name_start(ch: char) -> bool {
-    ch.is_ascii_alphabetic() || ch == '_' || (!ch.is_ascii() && !ch.is_whitespace() && !ch.is_control())
+    ch.is_ascii_alphabetic()
+        || ch == '_'
+        || (!ch.is_ascii() && !ch.is_whitespace() && !ch.is_control())
 }
 
 fn is_name_char(ch: char) -> bool {
