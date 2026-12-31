@@ -28,7 +28,7 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Menambahkan relasi parent/children dan penyimpanan atribut.
 - [x] Menambahkan pembuatan node, append, pemindahan node, dan remove.
 - [x] Menambahkan API atribut dan pengambilan text content.
-- [ ] Menambahkan traversal DOM berbasis iterator dan pencarian elemen.
+- [x] Menambahkan API traversal parent/children, first/last child, serta pencarian elemen berdasarkan tag dan id.
 - [ ] Meningkatkan tree builder menuju aturan HTML Living Standard.
 - [ ] Menambahkan decoding character reference/entity.
 - [ ] Membuat tokenizer dan parser CSS.
