@@ -1,6 +1,6 @@
 # Roadmap Frockzee
 
-Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status: fondasi repositori dan tokenizer HTML awal.
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: fondasi repositori, tokenizer HTML awal, tree builder dasar, dan model DOM awal.
 
 ## Tahap 0 — Fondasi repositori
 
@@ -8,7 +8,7 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status: f
 - [x] Menyiapkan workspace Rust.
 - [x] Menyiapkan direktori host native C++.
 - [x] Menulis dokumen arsitektur awal.
-- [ ] Menyiapkan CI untuk build dan test Rust/C++.
+- [x] Menyiapkan CI untuk pemeriksaan dan pengujian Rust.
 - [ ] Menetapkan kebijakan versi, kontribusi, dan pelaporan bug.
 
 ## Tahap 1 — Kontrak arsitektur
@@ -23,8 +23,12 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status: f
 
 - [ ] Membuat pemuat resource dasar.
 - [x] Membuat tokenizer HTML tahap awal (belum sesuai seluruh HTML Living Standard).
-- [ ] Membuat parser HTML dan model DOM.
-- [ ] Membuat operasi node dan traversal DOM.
+- [x] Membuat tree builder HTML tahap awal.
+- [x] Membuat model DOM berbasis arena node.
+- [x] Menambahkan relasi parent/children dan penyimpanan atribut.
+- [ ] Menambahkan operasi DOM dan traversal yang lebih lengkap.
+- [ ] Meningkatkan tree builder menuju aturan HTML Living Standard.
+- [ ] Menambahkan decoding character reference/entity.
 - [ ] Membuat tokenizer dan parser CSS.
 - [ ] Membuat selector, cascade, dan computed style.
 - [ ] Menambahkan pengujian berbasis corpus standar HTML.
