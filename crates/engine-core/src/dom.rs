@@ -147,9 +147,7 @@ impl Document {
     pub fn get_attribute(&self, element: NodeId, name: &str) -> Result<Option<&str>, DomError> {
         let node = self.nodes.get(element).ok_or(DomError::NodeNotFound)?;
         match &node.kind {
-            NodeKind::Element { attributes, .. } => {
-                Ok(attributes.get(name).map(String::as_str))
-            }
+            NodeKind::Element { attributes, .. } => Ok(attributes.get(name).map(String::as_str)),
             _ => Err(DomError::NotAnElement),
         }
     }
