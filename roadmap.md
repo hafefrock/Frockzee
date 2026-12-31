@@ -35,7 +35,8 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Membuat parser CSS tahap awal untuk qualified rules, declarations, dan at-rules umum.
 - [x] Membuat parser selector CSS tahap awal (tipe, universal, ID, class, atribut presence/equality, descendant, dan child).
 - [x] Membuat pencocok selector CSS terhadap DOM untuk subset yang didukung.
-- [ ] Membuat cascade dan computed style.
+- [x] Membuat cascade CSS dasar: selector yang cocok, specificity, `!important`, dan urutan sumber.
+- [ ] Mengembangkan inheritance, validasi nilai properti, dan computed style sesuai spesifikasi.
 - [ ] Menambahkan pengujian berbasis corpus standar HTML dan CSS.
 
 ## Tahap 3 — Layout dan rendering
