@@ -35,47 +35,69 @@ pub fn build_display_list(root: &LayoutBox) -> Vec<DisplayItem> {
 
     while let Some(layout) = pending.pop() {
         let paint = layout.paint;
-        if paint.visible {
-            if paint.background.a > 0 && layout.width > 0.0 && layout.height > 0.0 {
-                items.push(DisplayItem::Rect {
-                    x: layout.x,
-                    y: layout.y,
-                    width: layout.width,
-                    height: layout.height,
-                    color: paint.background,
-                });
-            }
-            for (index, line) in layout.lines.iter().enumerate() {
-                if line.is_empty() {
-                    continue;
+        if paint.visible && paint.background.a > 0 && layout.width > 0.0 && layout.height > 0.0 {
+            items.push(DisplayItem::Rect {
+                x: layout.x,
+                y: layout.y,
+                width: layout.width,
+                height: layout.height,
+                color: paint.background,
+            });
+        }
+        paint_lines(layout, &mut items);
+        pending.extend(layout.children.iter().rev());
+    }
+
+    items
+}
+
+/// Menambahkan latar dan teks setiap potongan baris.
+fn paint_lines(layout: &LayoutBox, items: &mut Vec<DisplayItem>) {
+    let mut top = layout.y;
+    for line in &layout.lines {
+        let free = (layout.width - line.width()).max(0.0);
+        let mut x = layout.x
+            + match layout.paint.align {
+                TextAlign::Center => free / 2.0,
+                TextAlign::Right => free,
+                TextAlign::Left | TextAlign::Justify => 0.0,
+            };
+        // Semua potongan berbagi garis dasar dari huruf terbesar.
+        let largest = line
+            .segments
+            .iter()
+            .map(|part| part.paint.font_size)
+            .fold(0.0, f64::max);
+        let baseline = top + (line.height - largest) / 2.0 + largest * 0.8;
+
+        for part in &line.segments {
+            let paint = part.paint;
+            let width = part.width();
+            if paint.visible {
+                if paint.background.a > 0 {
+                    items.push(DisplayItem::Rect {
+                        x,
+                        y: top,
+                        width,
+                        height: line.height,
+                        color: paint.background,
+                    });
                 }
-                let width = line.chars().count() as f64 * paint.glyph_width();
-                let free = (layout.width - width).max(0.0);
-                let offset = match paint.align {
-                    TextAlign::Center => free / 2.0,
-                    TextAlign::Right => free,
-                    TextAlign::Left | TextAlign::Justify => 0.0,
-                };
-                // Garis dasar diperkirakan pada 0,8 em di tengah tinggi baris.
-                let top = layout.y + index as f64 * paint.line_height;
-                let baseline =
-                    top + (paint.line_height - paint.font_size) / 2.0 + paint.font_size * 0.8;
                 items.push(DisplayItem::Text {
-                    x: layout.x + offset,
+                    x,
                     y: baseline,
                     width,
-                    text: line.clone(),
+                    text: part.text.clone(),
                     color: paint.color,
                     font_size: paint.font_size,
                     bold: paint.bold,
                     italic: paint.italic,
                 });
             }
+            x += width;
         }
-        pending.extend(layout.children.iter().rev());
+        top += line.height;
     }
-
-    items
 }
 
 /// Membuat dokumen SVG berlatar putih dari display list.
@@ -114,7 +136,7 @@ pub fn to_svg(items: &[DisplayItem], width: f64, height: f64) -> String {
                 let style = if *italic { "italic" } else { "normal" };
                 let _ = writeln!(
                     svg,
-                    "<text x=\"{x}\" y=\"{y}\" textLength=\"{width}\" lengthAdjust=\"spacingAndGlyphs\" \
+                    "<text xml:space=\"preserve\" x=\"{x}\" y=\"{y}\" textLength=\"{width}\" lengthAdjust=\"spacingAndGlyphs\" \
                      font-family=\"monospace\" font-size=\"{font_size}\" font-weight=\"{weight}\" \
                      font-style=\"{style}\" {}>{}</text>",
                     fill(*color),
@@ -175,5 +197,32 @@ mod tests {
         let list = items("<p style='visibility:hidden'>x</p><p>a &lt; b</p>");
         assert_eq!(list.len(), 1);
         assert!(to_svg(&list, 100.0, 50.0).contains(">a &lt; b</text>"));
+    }
+
+    #[test]
+    fn keeps_inline_styles_within_a_line() {
+        let list = items(
+            "<style>body{margin:0; font-size:10px} span{background-color:yellow}</style>\
+             a<b>b</b> <span>c</span>",
+        );
+        let texts: Vec<_> = list
+            .iter()
+            .filter_map(|item| match item {
+                DisplayItem::Text { x, text, bold, .. } => Some((*x, text.as_str(), *bold)),
+                DisplayItem::Rect { .. } => None,
+            })
+            .collect();
+        assert_eq!(
+            texts,
+            [
+                (0.0, "a", false),
+                (5.0, "b", true),
+                (10.0, " ", false),
+                (15.0, "c", false)
+            ]
+        );
+        assert!(list.iter().any(
+            |item| matches!(item, DisplayItem::Rect { x, width, .. } if *x == 15.0 && *width == 5.0)
+        ));
     }
 }

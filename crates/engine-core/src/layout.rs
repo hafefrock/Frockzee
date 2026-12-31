@@ -2,7 +2,7 @@
 //!
 //! Batasan: margin belum collapsing, border belum ada,
 //! `inline-block` diperlakukan seperti inline, dan setiap glyph selebar
-//! setengah ukuran huruf blok yang memuatnya.
+//! setengah ukuran hurufnya. Margin dan padding elemen inline diabaikan.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -10,7 +10,7 @@ use std::fmt::Write;
 use crate::css::computed::{Color, Display, Length, LineHeight, Style, TextAlign};
 use crate::dom::{Document, NodeId, NodeKind};
 
-/// Informasi gambar milik sebuah kotak. Style elemen inline belum dibawa.
+/// Informasi gambar milik sebuah kotak atau potongan teks.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Paint {
     pub background: Color,
@@ -47,6 +47,44 @@ impl Paint {
     }
 }
 
+/// Potongan teks dengan gaya seragam dalam satu baris.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Segment {
+    pub text: String,
+    pub paint: Paint,
+}
+
+impl Segment {
+    pub fn width(&self) -> f64 {
+        self.text.chars().count() as f64 * self.paint.glyph_width()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    pub segments: Vec<Segment>,
+    pub height: f64,
+}
+
+impl Line {
+    pub fn text(&self) -> String {
+        self.segments
+            .iter()
+            .map(|part| part.text.as_str())
+            .collect()
+    }
+
+    pub fn width(&self) -> f64 {
+        self.segments.iter().map(Segment::width).sum()
+    }
+}
+
+/// Isi inline yang belum dipecah menjadi baris.
+enum Piece {
+    Text(String, Paint),
+    Break,
+}
+
 /// Kotak blok. Posisi dan ukuran mencakup padding, tanpa margin.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayoutBox {
@@ -55,7 +93,7 @@ pub struct LayoutBox {
     pub y: f64,
     pub width: f64,
     pub height: f64,
-    pub lines: Vec<String>,
+    pub lines: Vec<Line>,
     pub paint: Paint,
     pub children: Vec<LayoutBox>,
 }
@@ -90,20 +128,19 @@ struct Flow {
     cursor: f64,
     width: f64,
     paint: Paint,
-    /// Teks inline yang belum dipecah; `\n` menandai `<br>`.
-    text: String,
+    pieces: Vec<Piece>,
     children: Vec<LayoutBox>,
 }
 
 impl Flow {
     /// Memecah teks inline tertunda menjadi kotak anonim.
     fn flush(&mut self) {
-        let text = std::mem::take(&mut self.text);
-        let lines = wrap(&text, (self.width / self.paint.glyph_width()) as usize);
+        let pieces = std::mem::take(&mut self.pieces);
+        let lines = wrap(pieces, self.width, self.paint.line_height);
         if lines.is_empty() {
             return;
         }
-        let height = lines.len() as f64 * self.paint.line_height;
+        let height = lines.iter().map(|line| line.height).sum();
         self.children.push(LayoutBox {
             name: "#text".into(),
             x: self.x,
@@ -157,10 +194,14 @@ impl Context<'_> {
             cursor: y + pad_top,
             width: content_width,
             paint: Paint::from_style(style),
-            text: String::new(),
+            pieces: Vec::new(),
             children: Vec::new(),
         };
-        self.children(id, &mut flow);
+        let own = Paint {
+            background: Color::TRANSPARENT,
+            ..flow.paint
+        };
+        self.children(id, own, &mut flow);
         flow.flush();
 
         let content_height = match style.height {
@@ -185,13 +226,13 @@ impl Context<'_> {
         (layout, margin_top + height + margin_bottom)
     }
 
-    fn children(&self, id: NodeId, flow: &mut Flow) {
+    fn children(&self, id: NodeId, paint: Paint, flow: &mut Flow) {
         let Some(node) = self.document.node(id) else {
             return;
         };
         for &child in &node.children {
             match self.document.node(child).map(|node| &node.kind) {
-                Some(NodeKind::Text(text)) => flow.text.push_str(&text.replace('\n', " ")),
+                Some(NodeKind::Text(text)) => flow.pieces.push(Piece::Text(text.clone(), paint)),
                 Some(NodeKind::Element { name, .. }) => match self.styles[&child].display {
                     Display::None => {}
                     Display::Block => {
@@ -201,9 +242,12 @@ impl Context<'_> {
                         flow.children.push(layout);
                     }
                     Display::Inline | Display::InlineBlock if name == "br" => {
-                        flow.text.push('\n');
+                        flow.pieces.push(Piece::Break);
                     }
-                    Display::Inline | Display::InlineBlock => self.children(child, flow),
+                    Display::Inline | Display::InlineBlock => {
+                        let paint = Paint::from_style(&self.styles[&child]);
+                        self.children(child, paint, flow);
+                    }
                 },
                 _ => {}
             }
@@ -211,27 +255,95 @@ impl Context<'_> {
     }
 }
 
-/// Pemenggalan per kata; kata yang lebih panjang dari baris dibiarkan utuh.
-fn wrap(text: &str, columns: usize) -> Vec<String> {
-    let mut lines = Vec::new();
-    if text.trim().is_empty() && !text.contains('\n') {
-        return lines;
-    }
-    for segment in text.split('\n') {
-        let mut line = String::new();
-        for word in segment.split_whitespace() {
-            let length = line.chars().count();
-            if length > 0 && length + 1 + word.chars().count() > columns {
-                lines.push(std::mem::take(&mut line));
-            }
-            if !line.is_empty() {
-                line.push(' ');
-            }
-            line.push_str(word);
+/// Pemecah baris. Satu kata dapat terdiri atas beberapa gaya.
+struct Wrapper {
+    lines: Vec<Line>,
+    line: Vec<Segment>,
+    word: Vec<Segment>,
+    /// Gaya spasi yang menunggu kata berikutnya.
+    space: Option<Paint>,
+    max_width: f64,
+    strut: f64,
+}
+
+impl Wrapper {
+    fn end_word(&mut self) {
+        if self.word.is_empty() {
+            return;
         }
-        lines.push(line);
+        let word = std::mem::take(&mut self.word);
+        if let Some(paint) = self.space.take() {
+            if !self.line.is_empty() {
+                let used: f64 = self.line.iter().chain(&word).map(Segment::width).sum();
+                if used + paint.glyph_width() > self.max_width {
+                    self.end_line();
+                } else {
+                    append(&mut self.line, " ", paint);
+                }
+            }
+        }
+        for part in word {
+            append(&mut self.line, &part.text, part.paint);
+        }
     }
-    lines
+
+    fn end_line(&mut self) {
+        let segments = std::mem::take(&mut self.line);
+        let height = segments
+            .iter()
+            .map(|part| part.paint.line_height)
+            .reduce(f64::max)
+            .unwrap_or(self.strut);
+        self.lines.push(Line { segments, height });
+    }
+}
+
+/// Menambah teks, menyatukannya dengan potongan terakhir bila gayanya sama.
+fn append(parts: &mut Vec<Segment>, text: &str, paint: Paint) {
+    match parts.last_mut() {
+        Some(last) if last.paint == paint => last.text.push_str(text),
+        _ => parts.push(Segment {
+            text: text.to_owned(),
+            paint,
+        }),
+    }
+}
+
+/// Pemenggalan per kata; kata yang lebih panjang dari baris dibiarkan utuh.
+fn wrap(pieces: Vec<Piece>, max_width: f64, strut: f64) -> Vec<Line> {
+    let mut wrapper = Wrapper {
+        lines: Vec::new(),
+        line: Vec::new(),
+        word: Vec::new(),
+        space: None,
+        max_width,
+        strut,
+    };
+    for piece in pieces {
+        match piece {
+            Piece::Break => {
+                wrapper.end_word();
+                wrapper.end_line();
+                wrapper.space = None;
+            }
+            Piece::Text(text, paint) => {
+                for ch in text.chars() {
+                    // Spasi tak-terputus (&nbsp;) sengaja tidak memisahkan kata.
+                    if ch.is_ascii_whitespace() {
+                        wrapper.end_word();
+                        wrapper.space.get_or_insert(paint);
+                    } else {
+                        append(&mut wrapper.word, ch.encode_utf8(&mut [0; 4]), paint);
+                    }
+                }
+            }
+        }
+    }
+    wrapper.end_word();
+    if !wrapper.line.is_empty() {
+        wrapper.end_line();
+    }
+    wrapper.lines
 }
 
 /// Membulatkan ke dua desimal agar keluaran mudah dibaca.
@@ -255,7 +367,7 @@ pub fn dump(layout: &LayoutBox) -> String {
             round(item.height)
         );
         for line in &item.lines {
-            let _ = writeln!(output, "{indent}  \"{line}\"");
+            let _ = writeln!(output, "{indent}  \"{}\"", line.text());
         }
         pending.extend(item.children.iter().rev().map(|child| (child, depth + 1)));
     }

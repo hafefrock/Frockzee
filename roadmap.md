@@ -57,7 +57,8 @@ Hasil layout diuji sebagai teks di CI, tanpa layar.
 - [x] Membuat layout tree dari DOM dan computed style (lewati `display: none`).
 - [x] Mengimplementasikan block layout dan box model dasar (tanpa border dan margin collapsing).
 - [x] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML.
-- [x] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap (ukuran huruf inline belum diperhitungkan).
+- [x] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap (margin dan padding inline belum diperhitungkan).
+- [x] Membawa gaya teks inline (ukuran, tebal, miring, warna, latar) ke layout dan gambar.
 - [x] Menambahkan `text-align` (left, center, right).
 - [ ] Menambahkan margin collapsing, border, dan `inline-block`.
 
