@@ -422,7 +422,8 @@ mod tests {
 
     #[test]
     fn parses_multiple_rules_and_keeps_selector_tokens() {
-        let sheet = parse_stylesheet("#utama, .item:hover { display: block } span { color: green }");
+        let sheet =
+            parse_stylesheet("#utama, .item:hover { display: block } span { color: green }");
         assert_eq!(sheet.rules.len(), 2);
 
         let Rule::Qualified(first) = &sheet.rules[0] else {
