@@ -1,6 +1,6 @@
 # Roadmap Frockzee
 
-Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: fondasi repositori, tokenizer HTML awal, tree builder dasar, dan API DOM awal.
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: fondasi repositori, tokenizer dan tree builder HTML awal, API DOM awal, serta tokenizer dan parser CSS tahap awal.
 
 ## Tahap 0 — Fondasi repositori
 
@@ -31,9 +31,11 @@ Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status sa
 - [x] Menambahkan API traversal parent/children, first/last child, serta pencarian elemen berdasarkan tag dan id.
 - [ ] Meningkatkan tree builder menuju aturan HTML Living Standard.
 - [ ] Menambahkan decoding character reference/entity.
-- [x] Membuat tokenizer CSS tahap awal (cakupan subset, belum seluruh CSS Syntax Level 3).\n- [ ] Membuat parser CSS.
-- [ ] Membuat selector, cascade, dan computed style.
-- [ ] Menambahkan pengujian berbasis corpus standar HTML.
+- [x] Membuat tokenizer CSS tahap awal (cakupan subset, belum seluruh CSS Syntax Level 3).
+- [x] Membuat parser CSS tahap awal untuk qualified rules, declarations, dan at-rules umum.
+- [ ] Membuat parser selector CSS.
+- [ ] Membuat cascade dan computed style.
+- [ ] Menambahkan pengujian berbasis corpus standar HTML dan CSS.
 
 ## Tahap 3 — Layout dan rendering
 
