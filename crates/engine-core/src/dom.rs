@@ -182,6 +182,84 @@ impl Document {
         }
     }
 
+    /// Mengambil daftar child langsung dari sebuah node.
+    pub fn children(&self, id: NodeId) -> Result<&[NodeId], DomError> {
+        self.nodes
+            .get(id)
+            .map(|node| node.children.as_slice())
+            .ok_or(DomError::NodeNotFound)
+    }
+
+    /// Mengambil parent dari sebuah node.
+    pub fn parent(&self, id: NodeId) -> Result<Option<NodeId>, DomError> {
+        self.nodes
+            .get(id)
+            .map(|node| node.parent)
+            .ok_or(DomError::NodeNotFound)
+    }
+
+    /// Mengambil child pertama dari sebuah node.
+    pub fn first_child(&self, id: NodeId) -> Result<Option<NodeId>, DomError> {
+        Ok(self.children(id)?.first().copied())
+    }
+
+    /// Mengambil child terakhir dari sebuah node.
+    pub fn last_child(&self, id: NodeId) -> Result<Option<NodeId>, DomError> {
+        Ok(self.children(id)?.last().copied())
+    }
+
+    /// Mencari elemen berdasarkan nama tag dengan urutan depth-first preorder.
+    /// Node root ikut diperiksa jika root merupakan elemen.
+    pub fn get_elements_by_tag_name(
+        &self,
+        root: NodeId,
+        tag_name: &str,
+    ) -> Result<Vec<NodeId>, DomError> {
+        if self.nodes.get(root).is_none() {
+            return Err(DomError::NodeNotFound);
+        }
+
+        let tag_name = tag_name.to_ascii_lowercase();
+        let mut matches = Vec::new();
+        let mut pending = vec![root];
+
+        while let Some(id) = pending.pop() {
+            let node = &self.nodes[id];
+            if let NodeKind::Element { name, .. } = &node.kind {
+                if name.eq_ignore_ascii_case(&tag_name) {
+                    matches.push(id);
+                }
+            }
+            pending.extend(node.children.iter().rev().copied());
+        }
+
+        Ok(matches)
+    }
+
+    /// Mencari elemen pertama dengan atribut id yang cocok pada subtree.
+    pub fn get_element_by_id(
+        &self,
+        root: NodeId,
+        target_id: &str,
+    ) -> Result<Option<NodeId>, DomError> {
+        if self.nodes.get(root).is_none() {
+            return Err(DomError::NodeNotFound);
+        }
+
+        let mut pending = vec![root];
+        while let Some(id) = pending.pop() {
+            let node = &self.nodes[id];
+            if let NodeKind::Element { attributes, .. } = &node.kind {
+                if attributes.get("id").is_some_and(|value| value == target_id) {
+                    return Ok(Some(id));
+                }
+            }
+            pending.extend(node.children.iter().rev().copied());
+        }
+
+        Ok(None)
+    }
+
     /// Menghasilkan teks dari node beserta seluruh turunannya.
     pub fn text_content(&self, id: NodeId) -> Result<String, DomError> {
         let node = self.nodes.get(id).ok_or(DomError::NodeNotFound)?;
@@ -238,6 +316,82 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn traverses_parent_and_children() {
+        let mut document = Document::new();
+        let parent = document.create_element("div");
+        let first = document.create_element("p");
+        let last = document.create_element("span");
+
+        document.append_node(document.root(), parent).unwrap();
+        document.append_node(parent, first).unwrap();
+        document.append_node(parent, last).unwrap();
+
+        assert_eq!(document.children(parent).unwrap(), &[first, last]);
+        assert_eq!(document.parent(first).unwrap(), Some(parent));
+        assert_eq!(document.first_child(parent).unwrap(), Some(first));
+        assert_eq!(document.last_child(parent).unwrap(), Some(last));
+        assert_eq!(document.parent(document.root()).unwrap(), None);
+    }
+
+    #[test]
+    fn finds_elements_by_tag_in_document_order() {
+        let mut document = Document::new();
+        let section = document.create_element("section");
+        let first = document.create_element("p");
+        let nested = document.create_element("div");
+        let second = document.create_element("p");
+
+        document.append_node(document.root(), section).unwrap();
+        document.append_node(section, first).unwrap();
+        document.append_node(section, nested).unwrap();
+        document.append_node(nested, second).unwrap();
+
+        assert_eq!(
+            document.get_elements_by_tag_name(document.root(), "P").unwrap(),
+            vec![first, second]
+        );
+        assert_eq!(
+            document.get_elements_by_tag_name(section, "section").unwrap(),
+            vec![section]
+        );
+    }
+
+    #[test]
+    fn finds_element_by_id_within_subtree() {
+        let mut document = Document::new();
+        let section = document.create_element("section");
+        let target = document.create_element("p");
+        let outside = document.create_element("p");
+
+        document.append_node(document.root(), section).unwrap();
+        document.append_node(section, target).unwrap();
+        document.append_node(document.root(), outside).unwrap();
+        document.set_attribute(target, "id", "intro").unwrap();
+        document.set_attribute(outside, "id", "outside").unwrap();
+
+        assert_eq!(
+            document.get_element_by_id(section, "intro").unwrap(),
+            Some(target)
+        );
+        assert_eq!(document.get_element_by_id(section, "outside").unwrap(), None);
+    }
+
+    #[test]
+    fn traversal_rejects_unknown_root() {
+        let document = Document::new();
+
+        assert_eq!(document.children(99), Err(DomError::NodeNotFound));
+        assert_eq!(
+            document.get_elements_by_tag_name(99, "div"),
+            Err(DomError::NodeNotFound)
+        );
+        assert_eq!(
+            document.get_element_by_id(99, "target"),
+            Err(DomError::NodeNotFound)
+        );
+    }
 
     #[test]
     fn creates_document_root() {
