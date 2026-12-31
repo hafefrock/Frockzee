@@ -47,7 +47,10 @@ impl fmt::Display for ResourceError {
             Self::InvalidPercentEncoding => write!(f, "Percent-encoding data URL tidak valid"),
             Self::InvalidBase64 => write!(f, "Data Base64 tidak valid"),
             Self::ResourceTooLarge { limit, actual } => {
-                write!(f, "Ukuran resource {actual} byte melebihi batas {limit} byte")
+                write!(
+                    f,
+                    "Ukuran resource {actual} byte melebihi batas {limit} byte"
+                )
             }
         }
     }
@@ -65,9 +68,7 @@ impl ResourceLoader for DataUrlLoader {
             return Err(ResourceError::UnsupportedScheme);
         };
 
-        let (metadata, encoded_body) = data
-            .split_once(',')
-            .ok_or(ResourceError::InvalidDataUrl)?;
+        let (metadata, encoded_body) = data.split_once(',').ok_or(ResourceError::InvalidDataUrl)?;
         let is_base64 = metadata
             .rsplit(';')
             .next()
