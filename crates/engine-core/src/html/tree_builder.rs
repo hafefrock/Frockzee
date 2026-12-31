@@ -149,7 +149,7 @@ mod tests {
 
         assert_eq!(
             document.node(children[0]).unwrap().kind,
-            NodeKind::Doctype { name: "html".into() }
+            NodeKind::Doctype {\n                name: "html".into()\n            }
         );
         assert_eq!(
             document.node(children[1]).unwrap().kind,
