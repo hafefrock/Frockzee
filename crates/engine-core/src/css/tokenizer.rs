@@ -252,7 +252,7 @@ impl Tokenizer {
 }
 
 fn is_name_start(ch: char) -> bool {
-    ch.is_ascii_alphabetic() || ch == '_' || !ch.is_ascii()
+    ch.is_ascii_alphabetic() || ch == '_' || (!ch.is_ascii() && !ch.is_whitespace() && !ch.is_control())
 }
 
 fn is_name_char(ch: char) -> bool {
