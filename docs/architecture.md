@@ -21,7 +21,17 @@ Modul yang direncanakan:
 - **compositor**: penggabungan layer dan koordinasi frame.
 - **runtime**: koordinasi dokumen, task, dan event loop.
 
-Modul tersebut adalah target rancangan, belum seluruhnya diimplementasikan.
+### HTML tokenizer tahap awal
+
+Kode tokenizer berada di `crates/engine-core/src/html/tokenizer.rs`. Tokenizer saat ini mengenali doctype, tag awal, tag akhir, atribut, komentar, dan teks. Nama tag serta atribut dinormalisasi menjadi huruf kecil.
+
+Batasan yang diketahui:
+- belum mengimplementasikan seluruh state machine HTML Living Standard;
+- belum melakukan decoding character reference/entity;
+- penanganan malformed markup masih dasar;
+- belum ada tree builder atau DOM.
+
+Jangan menganggapnya siap untuk memproses semua halaman web.
 
 ### C++ — host JavaScript native
 
@@ -34,7 +44,7 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 ## Alur dokumen yang dituju
 
 1. Memuat resource melalui subsistem jaringan.
-2. Mem-parsing HTML menjadi struktur DOM.
+2. Mem-parsing HTML menjadi token dan struktur DOM.
 3. Mem-parsing CSS dan menghitung cascade/style.
 4. Membentuk layout tree dan menghitung geometri.
 5. Menghasilkan display list.
@@ -51,6 +61,6 @@ V8 mengeksekusi JavaScript, tetapi bukan implementasi DOM atau Web API. Frockzee
 
 ## Status saat ini
 
-Tersedia: workspace Cargo, crate inti, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
+Tersedia: workspace Cargo, crate inti, tokenizer HTML tahap awal dengan unit test, executable identitas engine, target library C++ berupa stub, serta dokumentasi.
 
-Belum tersedia: integrasi V8, parser HTML/CSS, DOM, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
+Belum tersedia: parser HTML/tree builder, DOM, integrasi V8, parser CSS, layout, rendering, jaringan, Web API, dan pengujian kompatibilitas web.
