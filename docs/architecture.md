@@ -66,6 +66,48 @@ Direktori `dom.rs` yang ada saat ini boleh dipertahankan sebagai modul file Rust
 - Perubahan kontrak publik harus disertai tes dan pembaruan dokumentasi.
 - Struktur ini adalah target arsitektur; status implementasi setiap modul tetap dicatat terpisah.
 
+## Model proses dan thread
+
+### Model proses
+
+Frockzee dikembangkan sebagai engine yang ditanamkan (*embeddable engine*), bukan aplikasi browser lengkap. Karena itu, Frockzee tidak membuat atau mengelola proses UI/browser milik aplikasi host.
+
+Keputusan arsitektur untuk MVP:
+
+- Engine berjalan di dalam proses aplikasi host yang memuatnya.
+- Semua dokumen yang dikelola satu instance engine berada dalam proses tersebut pada tahap awal.
+- Batas proses dan sandbox OS untuk konten web belum disediakan oleh MVP; aplikasi host bertanggung jawab atas isolasi proses sampai arsitektur multi-proses dirancang dan diimplementasikan.
+- API embedding nantinya harus memungkinkan host menjalankan instance engine di proses terpisah tanpa mengubah kontrak internal DOM atau layout.
+
+Arah pengembangan setelah MVP adalah mendukung pemisahan proses renderer dan proses layanan yang diperlukan. Ini merupakan target masa depan, bukan klaim bahwa isolasi situs atau sandbox sudah tersedia.
+
+### Model thread MVP
+
+MVP menggunakan model *single-owner* untuk state dokumen agar mutasi DOM dan urutan eksekusi tetap deterministik. Thread yang direncanakan:
+
+| Thread | Tanggung jawab | Aturan akses |
+|---|---|---|
+| Host/caller thread | Memanggil API embedding dan menerima hasil/asinkron callback sesuai kontrak | Tidak boleh mengakses struktur internal DOM secara langsung |
+| Document thread | Memiliki DOM, menjalankan parsing lanjutan, style, layout, dan task JavaScript dokumen | Satu pemilik untuk state dokumen; mutasi DOM dilakukan di thread ini |
+| Network I/O thread | Menjalankan operasi jaringan dan membaca resource secara asinkron | Mengirim hasil melalui message queue; tidak memutasi DOM |
+| Compositor thread (tahap rendering) | Menyusun dan mengirim frame berdasarkan data tampilan yang sudah dipublikasikan | Tidak membaca atau mengubah DOM; mengonsumsi snapshot/display list yang aman |
+| Worker threads (bila diperlukan) | Pekerjaan CPU yang dapat diparalelkan dan tidak memiliki state DOM utama | Input/output eksplisit; tidak memegang referensi mutable ke DOM |
+
+Pada tahap paling awal, implementasi boleh menjalankan pekerjaan document thread pada thread pemanggil selama API belum asinkron. Ketika thread khusus diperkenalkan, perubahan itu harus mempertahankan aturan kepemilikan dokumen di atas.
+
+### Aturan sinkronisasi dan lifecycle
+
+- DOM dan state dokumen hanya boleh dimutasi oleh document thread.
+- Komunikasi antar-thread menggunakan message passing/queue dengan tipe pesan yang jelas; hindari berbagi mutable state.
+- Queue yang menerima data dari jaringan atau worker harus memiliki batas kapasitas atau kebijakan backpressure agar produsen tidak dapat membanjiri document thread.
+- Data yang dikirim ke compositor harus berupa snapshot atau display list immutable dengan masa hidup yang jelas.
+- Callback ke host tidak boleh dijalankan sambil memegang lock internal engine.
+- Shutdown harus menghentikan penerimaan task baru, membatalkan atau menyelesaikan pekerjaan asinkron sesuai kebijakan, lalu menutup thread dan resource secara terurut.
+- Thread affinity V8 akan ditetapkan pada dokumen kontrak Rust/C++; rancangan awal menempatkan isolate/context dokumen pada document thread.
+- Worker JavaScript, bila kelak didukung, memiliki execution context/isolate sendiri dan tidak berbagi DOM mutable secara langsung.
+
+Model ini adalah kontrak desain MVP. Implementasi thread, queue, compositor, dan isolasi proses akan dibuat pada tahap terkait dan harus memiliki tes concurrency/lifecycle sebelum dinyatakan tersedia.
+
 ## Pembagian komponen
 
 ### Rust — inti engine
