@@ -59,14 +59,14 @@ pub fn matches_selector_list(
 }
 
 /// Memeriksa kecocokan selector kompleks terhadap sebuah elemen.
-pub fn matches_selector(
-    document: &Document,
-    element: NodeId,
-    selector: &ComplexSelector,
-) -> bool {
+pub fn matches_selector(document: &Document, element: NodeId, selector: &ComplexSelector) -> bool {
     if selector.compounds.is_empty()
         || selector.combinators.len() + 1 != selector.compounds.len()
-        || !matches_compound(document, element, &selector.compounds[selector.compounds.len() - 1])
+        || !matches_compound(
+            document,
+            element,
+            &selector.compounds[selector.compounds.len() - 1],
+        )
     {
         return false;
     }
@@ -152,7 +152,10 @@ struct SelectorParser {
 
 impl SelectorParser {
     fn new(tokens: Vec<Token>) -> Self {
-        Self { tokens, position: 0 }
+        Self {
+            tokens,
+            position: 0,
+        }
     }
 
     fn parse(mut self) -> Result<SelectorList, String> {
@@ -185,9 +188,7 @@ impl SelectorParser {
 
         loop {
             let had_whitespace = self.skip_whitespace();
-            if self.position >= self.tokens.len()
-                || matches!(self.peek(), Some(Token::Comma))
-            {
+            if self.position >= self.tokens.len() || matches!(self.peek(), Some(Token::Comma)) {
                 break;
             }
 
@@ -313,9 +314,13 @@ mod tests {
         document.append_node(document.root(), main).unwrap();
         document.append_node(main, section).unwrap();
         document.append_node(section, paragraph).unwrap();
-        document.set_attribute(section, "class", "content wide").unwrap();
+        document
+            .set_attribute(section, "class", "content wide")
+            .unwrap();
         document.set_attribute(paragraph, "id", "intro").unwrap();
-        document.set_attribute(paragraph, "class", "lead highlighted").unwrap();
+        document
+            .set_attribute(paragraph, "class", "lead highlighted")
+            .unwrap();
         document.set_attribute(paragraph, "role", "note").unwrap();
         (document, main, section, paragraph)
     }
@@ -324,21 +329,34 @@ mod tests {
     fn parses_type_universal_id_class_and_attributes() {
         let parsed = parse_selector_list("p, *.lead#intro[role][role=\"note\"]").unwrap();
         assert_eq!(parsed.selectors.len(), 2);
-        assert_eq!(parsed.selectors[0].compounds[0].type_selector.as_deref(), Some("p"));
+        assert_eq!(
+            parsed.selectors[0].compounds[0].type_selector.as_deref(),
+            Some("p")
+        );
         assert!(parsed.selectors[1].compounds[0]
             .simples
             .contains(&SimpleSelector::Class("lead".into())));
-        assert!(parsed.selectors[1].compounds[0]
-            .simples
-            .contains(&SimpleSelector::AttributeEquals("role".into(), "note".into())));
+        assert!(parsed.selectors[1].compounds[0].simples.contains(
+            &SimpleSelector::AttributeEquals("role".into(), "note".into())
+        ));
     }
 
     #[test]
     fn matches_type_id_class_and_attribute_selectors() {
         let (document, _, _, paragraph) = fixture();
-        for query in ["p", "#intro", ".lead", ".highlighted", "[role]", "[role=note]"] {
+        for query in [
+            "p",
+            "#intro",
+            ".lead",
+            ".highlighted",
+            "[role]",
+            "[role=note]",
+        ] {
             let selector = parse_selector_list(query).unwrap();
-            assert!(matches_selector_list(&document, paragraph, &selector), "{query}");
+            assert!(
+                matches_selector_list(&document, paragraph, &selector),
+                "{query}"
+            );
         }
         assert!(!matches_selector_list(
             &document,
@@ -350,7 +368,12 @@ mod tests {
     #[test]
     fn matches_descendant_and_child_combinators() {
         let (document, _, section, paragraph) = fixture();
-        for query in ["main p", "main > section > p", "section p", ".content > #intro"] {
+        for query in [
+            "main p",
+            "main > section > p",
+            "section p",
+            ".content > #intro",
+        ] {
             let selector = parse_selector_list(query).unwrap();
             assert!(matches_selector_list(&document, paragraph, &selector), "{query}");
         }
