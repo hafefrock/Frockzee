@@ -4,9 +4,12 @@ use frockzee_engine_core::css::computed::compute_styles;
 use frockzee_engine_core::display_list::{build_display_list, to_svg};
 use frockzee_engine_core::engine_info;
 use frockzee_engine_core::html::tree_builder::parse_html;
+use frockzee_engine_core::http::{is_http_url, HttpLoader};
 use frockzee_engine_core::layout::{dump, layout_document};
+use frockzee_engine_core::net::{ResourceLoader, ResourceRequest};
 
-const USAGE: &str = "Pemakaian: frockzee [--svg] <berkas.html> [lebar-viewport]";
+const USAGE: &str = "Pemakaian: frockzee [--svg] <berkas.html|url> [lebar-viewport]";
+const MAX_PAGE_BYTES: usize = 5 * 1024 * 1024;
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1).peekable();
@@ -39,8 +42,7 @@ fn run(path: &str, width: Option<String>, svg: bool) -> Result<String, String> {
             .ok_or(USAGE)?,
         None => 800.0,
     };
-    let html =
-        std::fs::read_to_string(path).map_err(|error| format!("Gagal membaca {path}: {error}"))?;
+    let html = read_page(path)?;
     let document = parse_html(&html);
     let styles = compute_styles(&document, &[]);
     let Some(layout) = layout_document(&document, &styles, width) else {
@@ -51,4 +53,17 @@ fn run(path: &str, width: Option<String>, svg: bool) -> Result<String, String> {
     } else {
         dump(&layout)
     })
+}
+
+/// Memuat halaman dari URL HTTP(S) atau berkas lokal.
+fn read_page(source: &str) -> Result<String, String> {
+    if is_http_url(source) {
+        let response = HttpLoader
+            .load(&ResourceRequest::new(source, MAX_PAGE_BYTES))
+            .map_err(|error| error.to_string())?;
+        // Charset selain UTF-8 belum didukung; byte asing diganti.
+        Ok(String::from_utf8_lossy(&response.body).into_owned())
+    } else {
+        std::fs::read_to_string(source).map_err(|error| format!("Gagal membaca {source}: {error}"))
+    }
 }

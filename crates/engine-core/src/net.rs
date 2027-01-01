@@ -1,6 +1,6 @@
-//! Pemuatan resource dasar untuk skema `data:`.
+//! Kontrak pemuatan resource dan pemuat skema `data:`.
 //!
-//! Transport HTTP(S) dan akses berkas belum termasuk dalam implementasi ini.
+//! HTTP(S) ada di modul `http`. Akses berkas belum termasuk dalam kontrak ini.
 
 use std::fmt;
 
@@ -36,6 +36,7 @@ pub enum ResourceError {
     InvalidDataUrl,
     InvalidPercentEncoding,
     InvalidBase64,
+    Network(String),
     ResourceTooLarge { limit: usize, actual: usize },
 }
 
@@ -46,6 +47,7 @@ impl fmt::Display for ResourceError {
             Self::InvalidDataUrl => write!(f, "Format data URL tidak valid"),
             Self::InvalidPercentEncoding => write!(f, "Percent-encoding data URL tidak valid"),
             Self::InvalidBase64 => write!(f, "Data Base64 tidak valid"),
+            Self::Network(message) => write!(f, "Gagal memuat dari jaringan: {message}"),
             Self::ResourceTooLarge { limit, actual } => {
                 write!(
                     f,

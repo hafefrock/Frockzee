@@ -26,7 +26,9 @@ Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa 
 
 ## Tahap 2 — Fondasi dokumen
 
-- [x] Membuat pemuat resource dasar (abstraksi request/response dan pemuat `data:` dengan batas ukuran; HTTP(S) dan berkas lokal belum didukung).
+- [x] Membuat pemuat resource dasar (abstraksi request/response dan pemuat `data:` dengan batas ukuran; berkas lokal belum masuk kontrak ini).
+- [x] Memuat halaman lewat HTTP/HTTPS dengan batas ukuran, waktu tunggu, dan redirect.
+- [ ] Memuat stylesheet eksternal (`<link>`), URL relatif, dan charset selain UTF-8.
 - [x] Membuat tokenizer HTML tahap awal (belum sesuai seluruh HTML Living Standard).
 - [x] Membuat tree builder HTML tahap awal.
 - [x] Membuat model DOM berbasis arena node.
@@ -68,7 +70,7 @@ Hasil layout diuji sebagai teks di CI, tanpa layar.
 
 - [x] Membuat display list yang netral terhadap platform.
 - [x] Menambahkan keluaran SVG untuk melihat hasil render.
-- [ ] Menambahkan backend grafis awal dengan `wgpu` dan WGSL.
+- [ ] Menambahkan backend grafis awal dengan `wgpu` dan WGSL (keluaran PNG tanpa jendela dulu).
 - [x] Mengukur lebar teks dengan metrik Liberation Sans bawaan (ASCII, tegak dan tebal).
 - [ ] Memuat berkas font, kerning, dan shaping teks non-Latin.
 - [ ] Mengevaluasi kebutuhan Skia (C++) untuk teks dan gambar 2D.
