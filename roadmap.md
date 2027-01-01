@@ -55,13 +55,14 @@ Peningkatan berikut berjalan bertahap dan tidak menghalangi Tahap 3:
 Hasil layout diuji sebagai teks di CI, tanpa layar.
 
 - [x] Membuat layout tree dari DOM dan computed style (lewati `display: none`).
-- [x] Mengimplementasikan block layout dan box model dasar (tanpa margin collapsing).
+- [x] Mengimplementasikan block layout dan box model dasar.
 - [x] Menambahkan border per sisi beserta shorthand-nya (semua gaya digambar solid).
 - [x] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML.
 - [x] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap (margin dan padding inline belum diperhitungkan).
 - [x] Membawa gaya teks inline (ukuran, tebal, miring, warna, latar) ke layout dan gambar.
 - [x] Menambahkan `text-align` (left, center, right).
-- [ ] Menambahkan margin collapsing dan `inline-block`.
+- [x] Menambahkan margin collapsing antar-saudara.
+- [ ] Menambahkan margin collapsing parent-anak dan `inline-block`.
 
 ## Tahap 4 — Rendering
 

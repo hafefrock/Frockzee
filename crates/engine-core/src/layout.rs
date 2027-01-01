@@ -1,6 +1,6 @@
 //! Block layout sederhana dengan keluaran teks.
 //!
-//! Batasan: margin belum collapsing,
+//! Batasan: margin hanya collapsing antar-saudara (belum parent dan anak),
 //! `inline-block` diperlakukan seperti inline, dan setiap glyph selebar
 //! setengah ukuran hurufnya. Margin dan padding elemen inline diabaikan.
 
@@ -132,6 +132,8 @@ struct Flow {
     cursor: f64,
     width: f64,
     paint: Paint,
+    /// Margin bawah blok sebelumnya, kandidat untuk collapsing.
+    margin: f64,
     pieces: Vec<Piece>,
     children: Vec<LayoutBox>,
 }
@@ -160,6 +162,8 @@ impl Flow {
             children: Vec::new(),
         });
         self.cursor += height;
+        // Teks memisahkan margin blok di atas dan di bawahnya.
+        self.margin = 0.0;
     }
 }
 
@@ -167,11 +171,7 @@ impl Context<'_> {
     /// Mengembalikan kotak beserta tinggi total termasuk margin vertikal.
     fn block(&self, id: NodeId, left: f64, top: f64, containing: f64) -> (LayoutBox, f64) {
         let style = &self.styles[&id];
-        let resolve = |length: Length| match length {
-            Length::Px(value) => value,
-            Length::Percent(value) => containing * value / 100.0,
-            Length::Auto => 0.0,
-        };
+        let resolve = |length| to_px(length, containing);
         let [margin_top, margin_right, margin_bottom, margin_left] = style.margin.map(resolve);
         let [pad_top, pad_right, pad_bottom, pad_left] = style.padding.map(resolve);
 
@@ -203,6 +203,7 @@ impl Context<'_> {
             cursor: y + line_top + pad_top,
             width: content_width,
             paint: Paint::from_style(style),
+            margin: 0.0,
             pieces: Vec::new(),
             children: Vec::new(),
         };
@@ -246,8 +247,14 @@ impl Context<'_> {
                     Display::None => {}
                     Display::Block => {
                         flow.flush();
-                        let (layout, outer) = self.block(child, flow.x, flow.cursor, flow.width);
-                        flow.cursor += outer;
+                        let margin = self.styles[&child].margin;
+                        let above = to_px(margin[0], flow.width);
+                        // Tarik blok ke atas agar kedua margin saling tumpang.
+                        let shift = collapse(flow.margin, above) - flow.margin - above;
+                        let (layout, outer) =
+                            self.block(child, flow.x, flow.cursor + shift, flow.width);
+                        flow.cursor += outer + shift;
+                        flow.margin = to_px(margin[2], flow.width);
                         flow.children.push(layout);
                     }
                     Display::Inline | Display::InlineBlock if name == "br" => {
@@ -262,6 +269,20 @@ impl Context<'_> {
             }
         }
     }
+}
+
+/// Mengubah panjang menjadi piksel; `auto` dianggap nol.
+fn to_px(length: Length, containing: f64) -> f64 {
+    match length {
+        Length::Px(value) => value,
+        Length::Percent(value) => containing * value / 100.0,
+        Length::Auto => 0.0,
+    }
+}
+
+/// Gabungan dua margin vertikal yang bersentuhan.
+fn collapse(first: f64, second: f64) -> f64 {
+    first.max(second).max(0.0) + first.min(second).min(0.0)
 }
 
 /// Pemecah baris. Satu kata dapat terdiri atas beberapa gaya.
@@ -431,6 +452,18 @@ mod tests {
             100.0,
         );
         assert!(output.contains("div x=0 y=0 w=100 h=20"));
+    }
+
+    #[test]
+    fn collapses_adjacent_sibling_margins() {
+        let output = render(
+            "<style>body{margin:0} div{height:10px; margin:20px 0} \
+             .naik{margin-top:-5px}</style><div></div><div></div><div class='naik'></div>",
+            100.0,
+        );
+        assert!(output.contains("div x=0 y=20 w=100 h=10"));
+        assert!(output.contains("div x=0 y=50 w=100 h=10"));
+        assert!(output.contains("div x=0 y=75 w=100 h=10"));
     }
 
     #[test]
