@@ -1,8 +1,8 @@
 //! Block layout sederhana dengan keluaran teks.
 //!
 //! Batasan: margin hanya collapsing antar-saudara (belum parent dan anak),
-//! `inline-block` diperlakukan seperti inline, dan setiap glyph selebar
-//! setengah ukuran hurufnya. Margin dan padding elemen inline diabaikan.
+//! `inline-block` diperlakukan seperti inline. Lebar teks mengikuti modul
+//! `font`. Margin dan padding elemen inline diabaikan.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -10,6 +10,7 @@ use std::fmt::Write;
 use crate::css::border::Border;
 use crate::css::computed::{Color, Display, Length, LineHeight, Style, TextAlign};
 use crate::dom::{Document, NodeId, NodeKind};
+use crate::font::text_width;
 
 /// Informasi gambar milik sebuah kotak atau potongan teks.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -44,11 +45,6 @@ impl Paint {
             border: style.border,
         }
     }
-
-    /// Lebar satu glyph pada model huruf sederhana.
-    pub fn glyph_width(&self) -> f64 {
-        (self.font_size / 2.0).max(1.0)
-    }
 }
 
 /// Potongan teks dengan gaya seragam dalam satu baris.
@@ -60,7 +56,7 @@ pub struct Segment {
 
 impl Segment {
     pub fn width(&self) -> f64 {
-        self.text.chars().count() as f64 * self.paint.glyph_width()
+        text_width(&self.text, self.paint.font_size, self.paint.bold)
     }
 }
 
@@ -305,7 +301,7 @@ impl Wrapper {
         if let Some(paint) = self.space.take() {
             if !self.line.is_empty() {
                 let used: f64 = self.line.iter().chain(&word).map(Segment::width).sum();
-                if used + paint.glyph_width() > self.max_width {
+                if used + text_width(" ", paint.font_size, paint.bold) > self.max_width {
                     self.end_line();
                 } else {
                     append(&mut self.line, " ", paint);

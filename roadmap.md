@@ -58,7 +58,7 @@ Hasil layout diuji sebagai teks di CI, tanpa layar.
 - [x] Mengimplementasikan block layout dan box model dasar.
 - [x] Menambahkan border per sisi beserta shorthand-nya (semua gaya digambar solid).
 - [x] Menambahkan perintah CLI yang mencetak pohon kotak dari berkas HTML.
-- [x] Mengimplementasikan inline layout dan pemenggalan baris dengan lebar glyph tetap (margin dan padding inline belum diperhitungkan).
+- [x] Mengimplementasikan inline layout dan pemenggalan baris (margin dan padding inline belum diperhitungkan).
 - [x] Membawa gaya teks inline (ukuran, tebal, miring, warna, latar) ke layout dan gambar.
 - [x] Menambahkan `text-align` (left, center, right).
 - [x] Menambahkan margin collapsing antar-saudara.
@@ -69,7 +69,8 @@ Hasil layout diuji sebagai teks di CI, tanpa layar.
 - [x] Membuat display list yang netral terhadap platform.
 - [x] Menambahkan keluaran SVG untuk melihat hasil render.
 - [ ] Menambahkan backend grafis awal dengan `wgpu` dan WGSL.
-- [ ] Menambahkan teks, font, dan pengukuran glyph.
+- [x] Mengukur lebar teks dengan metrik Liberation Sans bawaan (ASCII, tegak dan tebal).
+- [ ] Memuat berkas font, kerning, dan shaping teks non-Latin.
 - [ ] Mengevaluasi kebutuhan Skia (C++) untuk teks dan gambar 2D.
 - [ ] Menambahkan compositing dan invalidasi frame.
 

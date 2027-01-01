@@ -166,7 +166,7 @@ pub fn to_svg(items: &[DisplayItem], width: f64, height: f64) -> String {
                 let _ = writeln!(
                     svg,
                     "<text xml:space=\"preserve\" x=\"{x}\" y=\"{y}\" textLength=\"{width}\" lengthAdjust=\"spacingAndGlyphs\" \
-                     font-family=\"monospace\" font-size=\"{font_size}\" font-weight=\"{weight}\" \
+                     font-family=\"Liberation Sans, Arial, Helvetica, sans-serif\" font-size=\"{font_size}\" font-weight=\"{weight}\" \
                      font-style=\"{style}\" {}>{}</text>",
                     fill(*color),
                     escape(text)
@@ -199,6 +199,7 @@ fn escape(text: &str) -> String {
 mod tests {
     use super::*;
     use crate::css::computed::compute_styles;
+    use crate::font::text_width;
     use crate::html::tree_builder::parse_html;
     use crate::layout::layout_document;
 
@@ -215,9 +216,9 @@ mod tests {
              <div>ab</div>",
         );
         assert!(matches!(list[0], DisplayItem::Rect { width, .. } if width == 100.0));
-        assert!(
-            matches!(list[1], DisplayItem::Text { x, width, .. } if x == 45.0 && width == 10.0)
-        );
+        let expected = text_width("ab", 10.0, false);
+        assert!(matches!(list[1], DisplayItem::Text { x, width, .. }
+            if x == (100.0 - expected) / 2.0 && width == expected));
         assert_eq!(list.len(), 2);
     }
 
@@ -241,18 +242,21 @@ mod tests {
                 DisplayItem::Rect { .. } => None,
             })
             .collect();
+        let a = text_width("a", 10.0, false);
+        let b = a + text_width("b", 10.0, true);
+        let c = b + text_width(" ", 10.0, false);
         assert_eq!(
             texts,
             [
                 (0.0, "a", false),
-                (5.0, "b", true),
-                (10.0, " ", false),
-                (15.0, "c", false)
+                (a, "b", true),
+                (b, " ", false),
+                (c, "c", false)
             ]
         );
-        assert!(list.iter().any(
-            |item| matches!(item, DisplayItem::Rect { x, width, .. } if *x == 15.0 && *width == 5.0)
-        ));
+        assert!(list
+            .iter()
+            .any(|item| matches!(item, DisplayItem::Rect { x, .. } if *x == c)));
     }
 
     #[test]
