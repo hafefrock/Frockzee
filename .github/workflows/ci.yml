@@ -41,3 +41,36 @@ jobs:
 
       - name: Build workspace
         run: cargo build --workspace
+
+  wgpu:
+    name: wgpu backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/render-wgpu
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/render-wgpu
+
+      # Driver Vulkan perangkat lunak karena runner tidak punya GPU.
+      - name: Install software Vulkan driver
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1
+
+      - name: Check formatting
+        run: cargo fmt -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test
