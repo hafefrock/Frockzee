@@ -1,0 +1,58 @@
+name: Render halaman
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Alamat halaman (http/https)"
+        required: true
+        default: "https://example.com"
+      lebar:
+        description: "Lebar layar dalam piksel"
+        required: true
+        default: "360"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install pengubah SVG ke PNG
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin fonts-liberation
+
+      - name: Render
+        # Input dilewatkan lewat env agar tidak bisa disisipi perintah shell.
+        env:
+          URL: ${{ inputs.url }}
+          LEBAR: ${{ inputs.lebar }}
+        run: |
+          case "$URL" in
+            http://*|https://*) ;;
+            *) echo "Alamat harus diawali http:// atau https://"; exit 1 ;;
+          esac
+          mkdir hasil
+          cargo build --release --locked
+          ./target/release/frockzee --svg "$URL" "$LEBAR" > hasil/halaman.svg 2> hasil/log.txt || { cat hasil/log.txt; exit 1; }
+          ./target/release/frockzee "$URL" "$LEBAR" > hasil/layout.txt 2> /dev/null
+          cat hasil/log.txt
+          rsvg-convert hasil/halaman.svg -o hasil/halaman.png
+
+      - name: Simpan hasil
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-render
+          path: hasil/
+          if-no-files-found: ignore
