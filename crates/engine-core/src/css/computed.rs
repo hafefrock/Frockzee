@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use super::border::{self, Border};
 use super::cascade::compute_style;
+pub(super) use super::color::parse_color;
 use super::parser::{parse_stylesheet, Stylesheet};
 use super::tokenizer::Token;
 use crate::dom::{Document, NodeId, NodeKind};
@@ -37,11 +38,24 @@ pub struct Color {
 }
 
 impl Color {
+    #[cfg(test)]
     const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b, a: 255 }
     }
 
-    pub const BLACK: Self = Self::rgb(0, 0, 0);
+    pub const BLACK: Self = Self {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    /// Warna bawaan tautan.
+    const LINK: Self = Self {
+        r: 0,
+        g: 0,
+        b: 238,
+        a: 255,
+    };
     pub const TRANSPARENT: Self = Self {
         r: 0,
         g: 0,
@@ -170,16 +184,26 @@ fn element_style(
 ) -> Style {
     let mut style = Style::inherited_from(parent);
     apply_default(&mut style, name, parent);
+    if name == "a" && matches!(document.get_attribute(id, "href"), Ok(Some(_))) {
+        style.color = Color::LINK;
+    }
 
     let cascaded = compute_style(document, id, stylesheets);
     // font-size dihitung lebih dulu karena satuan em bergantung padanya.
     if let Some(value) = cascaded.get("font-size") {
         apply(&mut style, "font-size", value, parent, rem);
     }
-    // Margin bawaan paragraf setara 1em dari ukuran huruf akhirnya.
-    if name == "p" {
-        style.margin[0] = Length::Px(style.font_size);
-        style.margin[2] = Length::Px(style.font_size);
+    // Margin vertikal bawaan mengikuti ukuran huruf akhirnya.
+    let spacing = match name {
+        "p" | "ul" | "ol" | "dl" | "pre" | "blockquote" | "figure" => Some(1.0),
+        "h1" => Some(0.67),
+        "h2" => Some(0.83),
+        "h3" => Some(1.0),
+        _ => None,
+    };
+    if let Some(factor) = spacing {
+        style.margin[0] = Length::Px(style.font_size * factor);
+        style.margin[2] = Length::Px(style.font_size * factor);
     }
     for (property, value) in cascaded.properties() {
         if property != "font-size" {
@@ -195,7 +219,10 @@ fn apply_default(style: &mut Style, name: &str, parent: &Style) {
         "head" | "title" | "meta" | "link" | "base" | "style" | "script" => Display::None,
         "html" | "body" | "div" | "p" | "main" | "section" | "article" | "header" | "footer"
         | "nav" | "aside" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "li"
-        | "pre" | "blockquote" | "form" => Display::Block,
+        | "pre" | "blockquote" | "form" | "figure" | "figcaption" | "dl" | "dt" | "dd" | "hr"
+        | "details" | "summary" | "fieldset" | "address" | "center" | "table" | "tr" => {
+            Display::Block
+        }
         _ => Display::Inline,
     };
     if matches!(name, "b" | "strong" | "th" | "h1" | "h2" | "h3" | "h4") {
@@ -213,6 +240,9 @@ fn apply_default(style: &mut Style, name: &str, parent: &Style) {
     style.font_size = parent.font_size * scale;
     if name == "body" {
         style.margin = [Length::Px(8.0); 4];
+    }
+    if matches!(name, "ul" | "ol") {
+        style.padding[3] = Length::Px(40.0);
     }
 }
 
@@ -446,49 +476,6 @@ fn parse_line_height(tokens: &[&Token], em: f64, rem: f64) -> Option<LineHeight>
     }
 }
 
-pub(super) fn parse_color(tokens: &[&Token]) -> Option<Color> {
-    match tokens {
-        [Token::Hash(hex)] => parse_hex(hex),
-        [Token::Function(name), arguments @ .., Token::CloseParen]
-            if name.eq_ignore_ascii_case("rgb") =>
-        {
-            let [Token::Number { value: r, .. }, Token::Comma, Token::Number { value: g, .. }, Token::Comma, Token::Number { value: b, .. }] =
-                arguments
-            else {
-                return None;
-            };
-            let channel = |value: &f64| value.round().clamp(0.0, 255.0) as u8;
-            Some(Color::rgb(channel(r), channel(g), channel(b)))
-        }
-        _ => parse_keyword(
-            tokens,
-            &[
-                ("transparent", Color::TRANSPARENT),
-                ("black", Color::BLACK),
-                ("white", Color::rgb(255, 255, 255)),
-                ("red", Color::rgb(255, 0, 0)),
-                ("green", Color::rgb(0, 128, 0)),
-                ("blue", Color::rgb(0, 0, 255)),
-                ("yellow", Color::rgb(255, 255, 0)),
-                ("gray", Color::rgb(128, 128, 128)),
-            ],
-        ),
-    }
-}
-
-fn parse_hex(hex: &str) -> Option<Color> {
-    if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return None;
-    }
-    let full: String = match hex.len() {
-        3 => hex.chars().flat_map(|ch| [ch, ch]).collect(),
-        6 => hex.to_owned(),
-        _ => return None,
-    };
-    let channel = |start: usize| u8::from_str_radix(&full[start..start + 2], 16).ok();
-    Some(Color::rgb(channel(0)?, channel(2)?, channel(4)?))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -546,6 +533,27 @@ mod tests {
         );
         assert_eq!(style.color, Color::rgb(0, 0, 255));
         assert_eq!(style.padding, [Length::Px(2.0); 4]);
+    }
+
+    #[test]
+    fn reads_background_shorthand_and_more_colors() {
+        let css = "p { background-color: red; background: url(a.png) no-repeat #0f0 } \
+                   div { background: rgba(0, 0, 0, 0.5); color: Navy }";
+        let html = "<div><p>x</p></div>";
+        assert_eq!(
+            style_of(html, css, "p").background_color,
+            Color::rgb(0, 255, 0)
+        );
+        let div = style_of(html, css, "div");
+        assert_eq!(div.background_color, Color::rgb(128, 128, 128));
+        assert_eq!(div.color, Color::rgb(0, 0, 128));
+    }
+
+    #[test]
+    fn gives_links_and_lists_default_styles() {
+        let html = "<ul><li><a href='#'>x</a></li></ul>";
+        assert_eq!(style_of(html, "", "a").color, Color::rgb(0, 0, 238));
+        assert_eq!(style_of(html, "", "ul").padding[3], Length::Px(40.0));
     }
 
     #[test]

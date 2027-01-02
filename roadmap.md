@@ -46,6 +46,8 @@ Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa 
 - [x] Membuat inheritance, validasi nilai, dan computed style untuk subset properti longhand.
 - [x] Menambahkan shorthand (`margin`, `padding`).
 - [x] Memproses elemen `<style>` dan atribut `style`.
+- [x] Menambahkan warna dari shorthand `background`, `rgba()`, lebih banyak nama warna, serta gaya bawaan tautan, daftar, dan judul.
+- [ ] Menambahkan `max-width`, `@media`, dan penanda daftar.
 
 Peningkatan berikut berjalan bertahap dan tidak menghalangi Tahap 3:
 

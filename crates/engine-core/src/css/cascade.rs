@@ -1,13 +1,14 @@
 //! CSS cascade dasar untuk menggabungkan deklarasi stylesheet pada elemen DOM.
 //!
 //! Cakupan saat ini: author stylesheets, atribut `style`, shorthand
-//! `margin`/`padding`/`border`, specificity selector, !important, dan urutan sumber.
+//! `margin`/`padding`/`border`/`background` (warna saja), specificity selector, !important, dan urutan sumber.
 //! Origin cascade lengkap belum tersedia; inheritance serta computed value ada
 //! di modul `computed`.
 
 use std::collections::BTreeMap;
 
 use super::border;
+use super::color::background_color;
 use super::computed::is_valid_declaration;
 use super::parser::{parse_stylesheet, Declaration, Rule, Stylesheet};
 use super::selector::{matches_selector, parse_selector_tokens, ComplexSelector, SelectorList};
@@ -169,6 +170,12 @@ fn add_declaration(
 /// Memecah `margin`/`padding` menjadi longhand. Nilai tidak valid menghasilkan
 /// daftar kosong sehingga seluruh deklarasi diabaikan.
 fn expand_shorthand(name: String, value: Vec<Token>) -> Vec<(String, Vec<Token>)> {
+    if name == "background" {
+        return background_color(&value)
+            .map(|color| ("background-color".to_owned(), color))
+            .into_iter()
+            .collect();
+    }
     if let Some(longhands) = border::expand(&name, &value) {
         let valid = longhands
             .iter()
