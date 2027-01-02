@@ -1,0 +1,16 @@
+[package]
+name = "frockzee-render-wgpu"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+frockzee-engine-core = { path = "../engine-core" }
+png = "0.17"
+pollster = "0.4"
+wgpu = "27"
+
+# Workspace terpisah agar dependensi grafis tidak membebani inti engine.
+[workspace]

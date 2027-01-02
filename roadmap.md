@@ -1,6 +1,6 @@
 # Roadmap Frockzee
 
-Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: parser HTML dan CSS, DOM, computed style, block layout, display list, dan keluaran SVG tahap awal.
+Roadmap ini menggambarkan urutan pengembangan mesin peramban Frockzee. Status saat ini: parser HTML dan CSS, DOM, computed style, block layout, pemuat HTTP(S), keluaran SVG, dan backend `wgpu` tahap awal.
 
 Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa dijelaskan di [docs/languages.md](docs/languages.md).
 
@@ -70,7 +70,9 @@ Hasil layout diuji sebagai teks di CI, tanpa layar.
 
 - [x] Membuat display list yang netral terhadap platform.
 - [x] Menambahkan keluaran SVG untuk melihat hasil render.
-- [ ] Menambahkan backend grafis awal dengan `wgpu` dan WGSL (keluaran PNG tanpa jendela dulu).
+- [x] Menambahkan backend `wgpu` tanpa jendela dengan WGSL dan keluaran PNG (persegi panjang saja).
+- [ ] Menambahkan job CI untuk `crates/render-wgpu` dan meng-commit lockfile-nya.
+- [ ] Menggambar teks di backend `wgpu`.
 - [x] Mengukur lebar teks dengan metrik Liberation Sans bawaan (ASCII, tegak dan tebal).
 - [ ] Memuat berkas font, kerning, dan shaping teks non-Latin.
 - [ ] Mengevaluasi kebutuhan Skia (C++) untuk teks dan gambar 2D.
