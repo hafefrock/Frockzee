@@ -8,6 +8,7 @@ pub mod html;
 pub mod http;
 pub mod layout;
 pub mod net;
+pub mod resources;
 
 pub const ENGINE_NAME: &str = "Frockzee";
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -28,7 +28,8 @@ Fokus saat ini adalah inti engine yang tidak terikat platform. Pembagian bahasa 
 
 - [x] Membuat pemuat resource dasar (abstraksi request/response dan pemuat `data:` dengan batas ukuran; berkas lokal belum masuk kontrak ini).
 - [x] Memuat halaman lewat HTTP/HTTPS dengan batas ukuran, waktu tunggu, dan redirect.
-- [ ] Memuat stylesheet eksternal (`<link>`), URL relatif, dan charset selain UTF-8.
+- [x] Memuat stylesheet eksternal (`<link>`) dan URL relatif.
+- [ ] Mendukung charset selain UTF-8, `<base>`, `media`, dan `@import`.
 - [x] Membuat tokenizer HTML tahap awal (belum sesuai seluruh HTML Living Standard).
 - [x] Membuat tree builder HTML tahap awal.
 - [x] Membuat model DOM berbasis arena node.
@@ -71,7 +72,8 @@ Hasil layout diuji sebagai teks di CI, tanpa layar.
 - [x] Membuat display list yang netral terhadap platform.
 - [x] Menambahkan keluaran SVG untuk melihat hasil render.
 - [x] Menambahkan backend `wgpu` tanpa jendela dengan WGSL dan keluaran PNG (persegi panjang saja).
-- [ ] Menambahkan job CI untuk `crates/render-wgpu` dan meng-commit lockfile-nya.
+- [x] Menambahkan job CI untuk `crates/render-wgpu`.
+- [ ] Meng-commit lockfile `crates/render-wgpu`.
 - [ ] Menggambar teks di backend `wgpu`.
 - [x] Mengukur lebar teks dengan metrik Liberation Sans bawaan (ASCII, tegak dan tebal).
 - [ ] Memuat berkas font, kerning, dan shaping teks non-Latin.
